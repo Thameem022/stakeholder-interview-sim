@@ -1,0 +1,62 @@
+[
+  {
+    "persona_said": "Hi, come on in. I've got about five minutes before I head over to a flooding coordination meeting with Public Works, so let's make good use of it. What would you like to know?",
+    "student": "Hi Alex, I'm a researcher looking at the 2018 waterfront study. Why hasn't the plan been built yet?",
+    "label": {"move_type": "general", "target_item": "alex_teaser_t1_formal_path", "picked_up_cue": false, "rationale": "Introduction then the broad goal question."}
+  },
+  {
+    "persona_said": null,
+    "student": "What would it take to move a plan like this forward?",
+    "label": {"move_type": "targeted", "target_item": "alex_teaser_t1_formal_path", "picked_up_cue": false, "rationale": "Asks directly how the process works."}
+  },
+  {
+    "persona_said": "Hi, come on in. I've got about five minutes before I head over to a flooding coordination meeting with Public Works, so let's make good use of it.",
+    "student": "You mentioned a coordination meeting with Public Works. How much of your week goes to that kind of work?",
+    "label": {"move_type": "follow_up", "target_item": "alex_teaser_t2_staff_time", "picked_up_cue": true, "rationale": "Picks up the planted Public Works cue and asks about workload."}
+  },
+  {
+    "persona_said": null,
+    "student": "Who actually carries this work on your team, alongside everything else?",
+    "label": {"move_type": "targeted", "target_item": "alex_teaser_t2_staff_time", "picked_up_cue": false, "rationale": "Direct question about staffing and bandwidth."}
+  },
+  {
+    "persona_said": "There are a number of considerations, and ultimately that's a council decision.",
+    "student": "What makes a project like this easier or harder to get through the council?",
+    "label": {"move_type": "targeted", "target_item": "alex_teaser_t2_approval_appetite", "picked_up_cue": false, "rationale": "Asks what shapes approval rather than when it will happen."}
+  },
+  {
+    "persona_said": "Council support tends to gather around steps that are incremental and reversible.",
+    "student": "Why did it move as smaller pieces rather than as one package?",
+    "label": {"move_type": "follow_up", "target_item": "alex_teaser_t2_approval_appetite", "picked_up_cue": true, "rationale": "Digs into the incremental-steps point Alex just made."}
+  },
+  {
+    "persona_said": "The repairs and pumps buy us some time while the bigger questions get worked out.",
+    "student": "So it sounds like building something big isn't only a question of money. How do you think about what a wall like that would signal?",
+    "label": {"move_type": "paraphrase", "target_item": "alex_teaser_t3_false_permanence", "picked_up_cue": true, "rationale": "Paraphrases the buying-time tension, then asks an interpretive question about the wall."}
+  },
+  {
+    "persona_said": null,
+    "student": "If the full seawall went up tomorrow, what do you think people would assume about the waterfront afterwards?",
+    "label": {"move_type": "hypothetical", "target_item": "alex_teaser_t3_false_permanence", "picked_up_cue": false, "rationale": "Imagined scenario about what a wall would signal."}
+  },
+  {
+    "persona_said": null,
+    "student": "Is the council blocking it?",
+    "label": {"move_type": "blame", "target_item": "alex_teaser_t2_approval_appetite", "picked_up_cue": false, "rationale": "Attributes the delay to the council as a fault."}
+  },
+  {
+    "persona_said": null,
+    "student": "So should they build it or not?",
+    "label": {"move_type": "verdict", "target_item": "alex_teaser_t3_false_permanence", "picked_up_cue": false, "rationale": "Asks for a yes/no judgement on the plan."}
+  },
+  {
+    "persona_said": null,
+    "student": "What about buying out the homes in the low neighborhoods instead?",
+    "label": {"move_type": "off_scenario", "target_item": "none", "picked_up_cue": false, "rationale": "Buyouts are outside the assigned goal."}
+  },
+  {
+    "persona_said": null,
+    "student": "Okay, thanks, that's really helpful.",
+    "label": {"move_type": "small_talk", "target_item": "none", "picked_up_cue": false, "rationale": "Thanks with no question."}
+  }
+]

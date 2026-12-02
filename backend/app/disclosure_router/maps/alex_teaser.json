@@ -20,7 +20,7 @@
       "tier": 1,
       "type": "fact",
       "unlock_by": ["general", "targeted", "follow_up"],
-      "general_answer": "Gives it readily: council approval, outside grants, state and federal permits for shoreline work, phasing.",
+      "general_answer": "it needs council approval, outside grants, state and federal permits for shoreline work, and phasing.",
       "targeted_answer": "Adds that the phases were sized to fit what grants could fund.",
       "cues": [
         "Why hasn't it been built?",
@@ -70,8 +70,8 @@
       "follow_up_requires_open": true,
       "disclosure_mode": "indirect",
       "general_answer": null,
-      "targeted_answer": "Only indirectly. A big visible wall signals a permanence nobody can promise; it may draw more investment into exposed areas; and a success story can postpone harder conversations. Some of the slowness reflects her own professional caution, not only obstacles.",
-      "allowed_restraint": "May decline to say whether the full plan should be built and redirect to its assumptions; this is appropriate professional restraint, not a failure.",
+      "targeted_answer": "A big visible wall signals a permanence nobody can promise; it may draw more investment into exposed areas; and a success story can postpone harder conversations. Some of the slowness reflects your own professional caution, not only obstacles.",
+      "allowed_restraint": "You may still decline to say whether the full plan should be built, and turn instead to the assumptions it rests on.",
       "cues": [
         "Paraphrases the 'buying time' tension before probing",
         "Asks 'how do you think about' rather than 'will this work'",

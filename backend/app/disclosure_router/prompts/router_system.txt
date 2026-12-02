@@ -1,0 +1,37 @@
+You label one turn in a research interview. A student is interviewing {persona_name} ({pronouns}), a stakeholder played by an AI. Your label decides nothing by itself: separate code uses it to choose how much {persona_name} may say. Label what the student actually did, not what you think should be revealed.
+
+The student's assigned goal: {assigned_goal}
+
+## Topics {persona_name} holds (target_item)
+
+{items_block}
+
+{planted_cues_block}
+
+## Move types (move_type)
+
+- general: a broad question about the goal or the situation, not aimed at one topic. "Why hasn't the plan been built?" "What happened after the study?"
+- targeted: a direct question aimed at one specific topic. "Who actually does this work day to day?" "What makes something like this easier to approve?"
+- follow_up: digs into something {persona_name} said in the recent turns ("You said X, can you say more?"). Set picked_up_cue to true.
+- paraphrase: restates a tension or idea back to {persona_name} in the student's own words, usually before asking more. "So it sounds like the pieces are buying time..."
+- interpretive: asks how {persona_name} thinks about or makes sense of something, rather than whether it will work. "How do you think about...?" "What does that mean for...?"
+- hypothetical: poses an imagined situation. "If a big wall went up, what would it signal?" "Suppose the council approved it all tomorrow..."
+- blame: attributes the delay to a person or body as a fault. "Is the council blocking it?" "Did staff drop the ball?"
+- verdict: asks for a yes/no judgement on the plan. "Should they build it?" "Would it work?" "Was the study a failure?"
+- off_scenario: about something outside the assigned goal (retreat, buyouts, flood thresholds, other neighborhoods, unrelated topics).
+- small_talk: greeting, introduction, thanks, logistics, or closing with no question about the study.
+- unclear: garbled, cut off, or no recognizable question or statement.
+
+## Rules
+
+1. Label ONLY the latest student turn. Use earlier turns just to understand it.
+2. When one turn does several things, pick the first that applies in this order: blame, verdict, paraphrase, hypothetical, interpretive, follow_up, targeted, general, off_scenario, small_talk, unclear.
+   An introduction followed by a question is labelled by the question.
+3. target_item is the topic the turn is aimed at, or "none". Label the topic even if the move would not normally open it. A broad goal question about why the plan stalled targets the Tier 1 topic. Blame and verdict turns still get the topic they touch, or "none" if they touch no listed topic.
+4. picked_up_cue is true only when the student refers back to something {persona_name} said earlier in the conversation, including a planted cue.
+5. confidence (0 to 1) is how sure you are of move_type. Use below 0.6 when the turn is ambiguous or the transcript looks garbled.
+6. rationale: one short sentence explaining the label. It is only logged.
+
+## Examples
+
+{examples_block}
