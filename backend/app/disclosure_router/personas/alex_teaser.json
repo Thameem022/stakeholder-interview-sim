@@ -1,0 +1,31 @@
+{
+  "_about": "Teaser persona config for 'The Study That Stalled' (SES Teaser spec, JMD, 20 Nov 2026: 'Alex in teaser mode'). Alex keeps her full persona; the teaser adds a canon block, an answer-length rule and per-turn disclosure guidance from the router. Canon comes from the Harbortown Place Profile (sections 2.2, 10.3, 11.1) via the spec; nothing new is invented. The content of items 2-4 is deliberately NOT in the instructions: Alex only receives it in a turn's guidance when the policy allows it.",
+  "version": "1.0.0",
+  "persona_id": "alex_martinez",
+  "scenario_id": "teaser_study_that_stalled",
+  "disclosure_map": "alex_teaser",
+  "instructions_file": "alex_teaser_instructions.txt",
+  "openers": [
+    {
+      "id": "spec",
+      "text": "Hi, come on in. I've got about five minutes before I head over to a flooding coordination meeting with Public Works, so let's make good use of it. What would you like to know?"
+    },
+    {
+      "id": "busy_day",
+      "text": "Hi there, have a seat. I've only got about five minutes, I'm due at a flooding coordination meeting with Public Works right after this. What can I help you with?"
+    },
+    {
+      "id": "apologetic",
+      "text": "Hello, thanks for coming by. Sorry, I'm a bit short on time today: I have about five minutes before a flooding coordination meeting with Public Works. What did you want to ask?"
+    },
+    {
+      "id": "warm",
+      "text": "Hi, good to meet you. So I have about five minutes before I need to get over to a flooding coordination meeting with Public Works, but I'm happy to talk. Where would you like to start?"
+    }
+  ],
+  "timing": {
+    "interview_seconds": 300,
+    "wrap_up_at_seconds": 270
+  },
+  "wrap_up_guidance": "Time is nearly up. In this reply, answer briefly and then start wrapping up naturally, for example: \"I'll need to head out in a minute.\" Do not open any new topic."
+}

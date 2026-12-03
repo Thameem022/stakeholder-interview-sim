@@ -211,10 +211,13 @@ def _next_state(state: SessionState, opened: Optional[str], focus: Optional[str]
     opened_items = list(state.opened_items)
     if opened and opened not in opened_items:
         opened_items.append(opened)
-    return SessionState(
-        turn=state.turn + 1,
-        opened_items=opened_items,
-        last_item=focus if focus is not None else state.last_item,
+    # model_copy keeps fields the policy does not own (e.g. opener_id).
+    return state.model_copy(
+        update={
+            "turn": state.turn + 1,
+            "opened_items": opened_items,
+            "last_item": focus if focus is not None else state.last_item,
+        }
     )
 
 

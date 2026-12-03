@@ -226,3 +226,7 @@ class SessionState(BaseModel):
     turn: int = 0
     opened_items: List[str] = Field(default_factory=list)
     last_item: Optional[str] = None
+    # Which opener the persona used (persona.choose_opener). Set once at the
+    # start of the session and kept for its lifetime, so the opener is stable
+    # across reconnects and appears in logs.
+    opener_id: Optional[str] = None

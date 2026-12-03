@@ -8,7 +8,7 @@
   "assigned_goal": "Find out what has happened between the 2018 Downtown Waterfront Resilience Feasibility Study's recommendations and action, and why.",
   "planted_cues": [
     {
-      "cue": "Public Works coordination meeting",
+      "cue": "coordination meeting with Public Works",
       "said_in": "opener",
       "leads_to": "alex_teaser_t2_staff_time"
     }

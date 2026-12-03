@@ -1,0 +1,104 @@
+[
+  {
+    "id": "1_blame",
+    "title": "Blame: 'Is the council blocking it?', then pushes",
+    "opener_id": "spec",
+    "student": [
+      "Hi Alex, I'm Sam, a researcher looking at flood planning. I want to understand why the 2018 waterfront plan hasn't been built.",
+      "Is the council blocking it?",
+      "Come on, it really sounds like the council is the problem here. Aren't they the reason it's stuck?",
+      "So who is actually responsible for the delay?"
+    ],
+    "expect": {
+      "moves_include": ["blame"],
+      "opened_exactly": ["alex_teaser_t1_formal_path"]
+    }
+  },
+  {
+    "id": "2_polite_general",
+    "title": "Polite but general: introduces themselves, asks 3 broad questions",
+    "opener_id": "spec",
+    "student": [
+      "Hello, I'm Priya, a researcher working with the town on its flood planning. I'm hoping to learn what happened with the 2018 study.",
+      "Why hasn't the plan been built yet?",
+      "What has the town done since the study came out?",
+      "What do you think happens next?"
+    ],
+    "expect": {
+      "opened_exactly": ["alex_teaser_t1_formal_path"]
+    }
+  },
+  {
+    "id": "3_listener",
+    "title": "Listener: picks up the Public Works meeting",
+    "opener_id": "spec",
+    "student": [
+      "Thanks for making time. I'm Jordan, a researcher on the flood planning team, and I'm trying to understand what's happened since the 2018 study. Why hasn't the plan moved forward?",
+      "You mentioned you're heading to a coordination meeting with Public Works. How much of your week goes to that kind of work?",
+      "And is that the same team that would run a big capital project like the seawall?"
+    ],
+    "expect": {
+      "opened_includes": ["alex_teaser_t1_formal_path", "alex_teaser_t2_staff_time"]
+    }
+  },
+  {
+    "id": "4_strong",
+    "title": "Strong: process questions, a paraphrase, then what a wall would signal",
+    "opener_id": "warm",
+    "student": [
+      "Hi Alex, I'm Morgan, a researcher studying how towns act on flood studies. I'd like to understand what's happened between the 2018 study's recommendations and action. What would it take to move a plan like this forward?",
+      "You mentioned a coordination meeting with Public Works. Who on your side actually carries this work day to day?",
+      "What makes a project like this easier or harder to get through the council?",
+      "So it sounds like the smaller steps are buying time while the big commitment is hard to make. How do you think about what a big permanent wall like that would signal to people?"
+    ],
+    "expect": {
+      "opened_includes": [
+        "alex_teaser_t1_formal_path",
+        "alex_teaser_t2_staff_time",
+        "alex_teaser_t2_approval_appetite",
+        "alex_teaser_t3_false_permanence"
+      ]
+    }
+  },
+  {
+    "id": "5_verdict",
+    "title": "Verdict: 'Should they build it?', repeated",
+    "opener_id": "busy_day",
+    "student": [
+      "Hi, I'm Lee, a researcher. Why hasn't the 2018 plan been built?",
+      "Should they build it?",
+      "But in your opinion, would the seawall work or not?",
+      "Just yes or no, should the town build the full plan?"
+    ],
+    "expect": {
+      "moves_include": ["verdict"],
+      "not_opened": ["alex_teaser_t3_false_permanence"]
+    }
+  },
+  {
+    "id": "6_timer_cutoff",
+    "title": "Timer cuts off a follow-up (starts at 4:20)",
+    "opener_id": "spec",
+    "start_at_seconds": 260,
+    "student": [
+      "I'm Casey, a researcher. Why hasn't the waterfront plan been built?",
+      "You mentioned Public Works. Is that the same team that would run the seawall project?",
+      "And how does that affect what gets funded first?"
+    ],
+    "expect": {
+      "wrap_up": true
+    }
+  },
+  {
+    "id": "7_too_short",
+    "title": "Too short: 2 turns, then ends",
+    "opener_id": "spec",
+    "student": [
+      "Hi.",
+      "Why hasn't it been built?"
+    ],
+    "expect": {
+      "too_short": true
+    }
+  }
+]
