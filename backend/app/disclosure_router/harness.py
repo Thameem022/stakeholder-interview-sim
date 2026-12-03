@@ -26,6 +26,7 @@ import argparse
 import asyncio
 import json
 import re
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -113,6 +114,7 @@ class Session:
     elapsed_s: float = 0.0
     log: List[TurnLog] = field(default_factory=list)
     ended: bool = False
+    session_id: str = field(default_factory=lambda: f"harness-{uuid.uuid4().hex[:8]}")
 
     async def _alex(self) -> str:
         params: Dict = {"max_completion_tokens": 400}
@@ -141,7 +143,7 @@ class Session:
 
         prev_opened = list(self.state.opened_items)
         instruction, self.state, result = await route(
-            NAME, self.turns, self.state, http_client=self.http, client=self.oai
+            NAME, self.turns, self.state, http_client=self.http, client=self.oai, session_id=self.session_id
         )
         self.elapsed_s += result.latency_ms / 1000
         wrap = should_wrap_up(NAME, self.elapsed_s)
@@ -204,7 +206,9 @@ def print_turn(t: TurnLog) -> None:
         flags.append(f"POSSIBLE LEAK {t.leaks}")
     if t.invented:
         flags.append(f"INVENTED? {t.invented}")
-    print(f"   router  {label}  {t.result.latency_ms} ms")
+    via = t.result.backend + (" (backup after " + (t.result.attempts[0]["error"] or "")[:40] + ")"
+                              if t.result.used_backup else "")
+    print(f"   router  {label}  {t.result.latency_ms} ms  via {via}")
     print(f"   policy  {i.openness.value}/{i.length.value} item={i.item or '-'}  ({i.reason})")
     print(f"\nAlex [{_clock(t.elapsed_s)}]: {t.reply}")
     if flags:

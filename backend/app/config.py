@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     trial_daily_cap: int = 200
     trial_interview_minutes: int = 5
     trial_session_minutes: int = 20
+    # Disclosure router for trial interviews (app/disclosure_router): Alex runs
+    # the teaser scenario, speaks first, and a small model decides per turn how
+    # much she may reveal. Off by default; with it off, trials are unchanged.
+    # Router model, timeout and backup are still read from DISCLOSURE_ROUTER_*
+    # environment variables (see disclosure_router/classify.py).
+    disclosure_router_enabled: bool = False
 
     @property
     def is_production(self) -> bool:

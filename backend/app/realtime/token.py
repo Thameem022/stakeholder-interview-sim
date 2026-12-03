@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 from app.auth.dependencies import CurrentUser, rate_limited, require_user
 from app.config import settings
+from app.disclosure_router.api import apply_teaser_config, init_routing, routing_enabled_for
 from app.personas.prompt_assembly import build_persona_system_prompt
 from app.personas.voices import VOICE_MAP
 from app.realtime.session import InterviewSession
@@ -83,6 +84,11 @@ class TokenResponse(BaseModel):
     ephemeral_key: str
     session_id: str
     model: str
+    # Disclosure router (trial + settings.disclosure_router_enabled only). When
+    # true, the browser sends `opener_guidance` and asks for Alex's first reply,
+    # then calls /realtime/route before each reply. Absent/false otherwise.
+    routing: bool = False
+    opener_guidance: Optional[str] = None
 
 
 def _build_session_config(persona_id: str, voice_id: str) -> Dict[str, Any]:
@@ -145,9 +151,15 @@ async def mint_token(
 
     sid = uuid4()
     session_config = _build_session_config(persona_id, voice_id)
-    session_config["instructions"] = trial_instructions(
-        user, session_config["instructions"]
-    )
+    routing = routing_enabled_for(user)
+    if routing:
+        # Teaser scenario with per-turn disclosure routing replaces the
+        # trust-gated trial text; see app/disclosure_router/api.py.
+        session_config = apply_teaser_config(session_config)
+    else:
+        session_config["instructions"] = trial_instructions(
+            user, session_config["instructions"]
+        )
 
     # The session row is written before the OpenAI call, not after: an ephemeral
     # key is billable, so it should not be minted for a request that is about to
@@ -161,6 +173,7 @@ async def mint_token(
     )
     await session.create()
     await mark_trial_session(user, sid)
+    opener = await init_routing(sid, user.id) if routing else None
 
     async with httpx.AsyncClient(timeout=15.0) as client:
         try:
@@ -198,4 +211,6 @@ async def mint_token(
         ephemeral_key=ephemeral_key,
         session_id=str(sid),
         model=settings.openai_realtime_model,
+        routing=routing,
+        opener_guidance=opener,
     )

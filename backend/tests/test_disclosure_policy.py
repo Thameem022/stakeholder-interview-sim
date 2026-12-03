@@ -214,3 +214,43 @@ def test_instruction_text_stays_short():
     for move, item in itertools.product(MoveType, ALL_ITEMS):
         instr, _ = decide(NAME, d(move.value, item), SessionState())
         assert len(instr.text.split()) < 120, (move, item, instr.text)
+
+
+# --- Fallback must not recite the general answer to a turn nobody asked -------
+# Regression: with the router timed out on "Hey Alex", the fallback said
+# "Stay at the general level: it needs council approval..." and Alex recited it.
+
+
+def _fallback_cases():
+    from app.disclosure_router.schema import decision_model_for, load_map as _lm
+
+    D = decision_model_for(_lm("alex_teaser"))
+    return [
+        ("router unavailable", None),
+        ("unclear", D(move_type="unclear", target_item="none", picked_up_cue=False, confidence=0.9, rationale="")),
+        ("low confidence", D(move_type="general", target_item="none", picked_up_cue=False, confidence=0.3, rationale="")),
+        ("no known topic", D(move_type="targeted", target_item="none", picked_up_cue=False, confidence=0.9, rationale="")),
+    ]
+
+
+@pytest.mark.parametrize("label,decision", _fallback_cases(), ids=[c[0] for c in _fallback_cases()])
+def test_uncertain_turns_get_conditional_guidance_and_open_nothing(label, decision):
+    from app.disclosure_router.policy import decide as _decide
+    from app.disclosure_router.schema import SessionState as _S
+
+    instr, state = _decide("alex_teaser", decision, _S())
+    assert "Respond only to what the student actually said" in instr.text
+    assert "do not volunteer the reasons" in instr.text
+    assert "Stay at the general level:" not in instr.text
+    assert state.opened_items == []
+
+
+def test_a_real_general_question_still_gets_the_general_account():
+    from app.disclosure_router.policy import decide as _decide
+    from app.disclosure_router.schema import SessionState as _S, decision_model_for, load_map as _lm
+
+    D = decision_model_for(_lm("alex_teaser"))
+    d = D(move_type="general", target_item="alex_teaser_t1_formal_path", picked_up_cue=False, confidence=0.95, rationale="")
+    instr, state = _decide("alex_teaser", d, _S())
+    assert "Stay at the general level: it needs council approval" in instr.text
+    assert state.opened_items == ["alex_teaser_t1_formal_path"]

@@ -24,6 +24,14 @@ OPENER = Turn(
 )
 
 
+@pytest.fixture(autouse=True)
+def _no_real_backup(monkeypatch):
+    # Without this, a mocked primary failure would fall through to the real
+    # backup model. Backup behavior is tested in test_disclosure_reliability.py.
+    monkeypatch.setenv("DISCLOSURE_ROUTER_BACKUP_MODEL", "")
+    monkeypatch.delenv("DISCLOSURE_ROUTER_LOG_PATH", raising=False)
+
+
 def _completion(parsed=None, refusal=None, cached=0):
     message = SimpleNamespace(parsed=parsed, refusal=refusal)
     usage = SimpleNamespace(

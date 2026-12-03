@@ -19,6 +19,8 @@ _created: list[str] = []
 @pytest.fixture
 def trial_on(monkeypatch):
     monkeypatch.setattr(get_settings(), "trial_enabled", True)
+    # These tests cover the standard trial; a local .env may turn the router on.
+    monkeypatch.setattr(get_settings(), "disclosure_router_enabled", False)
     yield
     for uid in _created:
         sql("DELETE FROM interview_sessions WHERE user_id = %s", (uid,))

@@ -33,6 +33,7 @@ from app.config import settings
 from app.db import close_pool, init_pool
 from app.realtime.retrieve import router as realtime_retrieve_router
 from app.realtime.token import router as realtime_token_router
+from app.disclosure_router.api import router as disclosure_router_router
 
 
 @asynccontextmanager
@@ -71,6 +72,7 @@ app.include_router(personas_router, prefix="/api", dependencies=_authenticated)
 app.include_router(eval_router, prefix="/api", dependencies=_authenticated)
 app.include_router(realtime_token_router, prefix="/api", dependencies=_authenticated)
 app.include_router(realtime_retrieve_router, prefix="/api", dependencies=_authenticated)
+app.include_router(disclosure_router_router, prefix="/api", dependencies=_authenticated)
 
 static_dir = Path(__file__).parent.parent / "static"
 if static_dir.exists():

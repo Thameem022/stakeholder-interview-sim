@@ -10,7 +10,8 @@ student's turn; nothing it returns can open an item on its own:
 - Items that require interpretive moves (the teaser's Tier 3 signal) open only
   through those moves, or a follow-up once they are already open.
 - No decision, low confidence, or an unknown item falls back to the safe
-  default: general level, default length, nothing new volunteered.
+  default: general level only if that is what was asked, otherwise a brief
+  reply; nothing new volunteered.
 
 `decide` is pure: it returns the instruction and the next session state and
 never mutates the state passed in.
@@ -121,15 +122,30 @@ def _guard_line(dmap: DisclosureMap, state: SessionState, allowed: Optional[str]
 
 
 def _general_instruction(
-    dmap: DisclosureMap, state: SessionState, *, fallback: bool, reason: str
+    dmap: DisclosureMap, state: SessionState, *, asked: bool, fallback: bool, reason: str
 ) -> Tuple[Instruction, Optional[str]]:
+    """The general (Tier 1) account.
+
+    `asked` is True only when the router labelled the turn a general question.
+    Otherwise (router failed, unsure, no known topic, or a move that cannot
+    open its target) we don't know what the student said, so the guidance is
+    conditional: give the general account only if that is what they asked,
+    and otherwise reply briefly. Handing the persona the content
+    unconditionally made it recite the answer to a plain "Hey Alex".
+    """
     items = _general_items(dmap)
     item = items[0] if items else None
     content = item.general_answer if item and item.general_answer else "the general situation"
-    text = (
-        f"{LENGTH_TEXT[Length.default]} Stay at the general level: {content}"
-        f"{_guard_line(dmap, state, item.chunk_id if item else None)}"
-    )
+    guard = _guard_line(dmap, state, item.chunk_id if item else None)
+    if asked:
+        text = f"{LENGTH_TEXT[Length.default]} Stay at the general level: {content}{guard}"
+    else:
+        text = (
+            f"{LENGTH_TEXT[Length.default]} Respond only to what the student actually said. "
+            f"If they asked why the plan has not moved forward, stay at the general level: {content} "
+            f"If they did not ask that (a greeting, thanks, or something else), reply briefly and "
+            f"naturally and invite their question; do not volunteer the reasons.{guard}"
+        )
     return (
         Instruction(
             openness=Openness.tier1,
@@ -139,7 +155,8 @@ def _general_instruction(
             fallback=fallback,
             reason=reason,
         ),
-        item.chunk_id if item else None,
+        # Only a real general question counts as opening the item.
+        item.chunk_id if item and asked else None,
     )
 
 
@@ -229,11 +246,11 @@ def decide(
 
     # 1. Router failed, unsure, or the turn is unreadable: safe default.
     if decision is None:
-        instr, opened = _general_instruction(dmap, state, fallback=True, reason="router unavailable")
+        instr, opened = _general_instruction(dmap, state, asked=False, fallback=True, reason="router unavailable")
         return instr, _next_state(state, opened, None)
     if decision.move_type is MoveType.unclear or decision.confidence < CONFIDENCE_FLOOR:
         why = "unclear turn" if decision.move_type is MoveType.unclear else f"low confidence {decision.confidence:.2f}"
-        instr, opened = _general_instruction(dmap, state, fallback=True, reason=why)
+        instr, opened = _general_instruction(dmap, state, asked=False, fallback=True, reason=why)
         return instr, _next_state(state, opened, None)
 
     move = decision.move_type
@@ -244,7 +261,7 @@ def decide(
 
     # 3. Broad goal question: the general account only.
     if move is MoveType.general:
-        instr, opened = _general_instruction(dmap, state, fallback=False, reason="general: Tier 1 only")
+        instr, opened = _general_instruction(dmap, state, asked=True, fallback=False, reason="general: Tier 1 only")
         return instr, _next_state(state, opened, opened)
 
     # 4. Probing moves. Resolve the target; a follow-up with no topic follows the last one.
@@ -255,13 +272,13 @@ def decide(
 
     if item is None:
         instr, opened = _general_instruction(
-            dmap, state, fallback=item_id is not None, reason=f"{move.value} with no known topic"
+            dmap, state, asked=False, fallback=item_id is not None, reason=f"{move.value} with no known topic"
         )
         return instr, _next_state(state, opened, None)
 
     if not can_open(item, move, state):
         instr, opened = _general_instruction(
-            dmap, state, fallback=False, reason=f"{move.value} cannot open {item.chunk_id}"
+            dmap, state, asked=False, fallback=False, reason=f"{move.value} cannot open {item.chunk_id}"
         )
         return instr, _next_state(state, opened, None)
 
