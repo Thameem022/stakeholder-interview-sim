@@ -53,6 +53,12 @@ export interface RealtimeToken {
   ephemeral_key: string
   session_id: string
   model: string
+  /**
+   * Disclosure router on (trial interviews behind a server flag): Alex speaks
+   * first from `opener_guidance`, and each reply waits for /realtime/route.
+   */
+  routing?: boolean
+  opener_guidance?: string | null
 }
 
 /** The server always allocates the session id; there is no way to ask for one. */
@@ -76,6 +82,23 @@ export const postRetrieve = async (
     '/api/realtime/retrieve',
     { persona_id: personaId, query, session_id: sessionId ?? null },
     // Background call during a live interview — see skipAuthRedirect.
+    { skipAuthRedirect: true }
+  )
+  return data
+}
+
+export interface RouteResult {
+  guidance: string
+  wrap_up: boolean
+  fallback: boolean
+  turn: number
+}
+
+/** Disclosure router: private guidance for Alex's reply to this student turn. */
+export const postRoute = async (sessionId: string, text: string): Promise<RouteResult> => {
+  const { data } = await apiClient.post(
+    '/api/realtime/route',
+    { session_id: sessionId, text },
     { skipAuthRedirect: true }
   )
   return data

@@ -88,6 +88,13 @@ export interface SICItem {
   omission_classification?: SICOmissionClassification;
   surfacing_cues_used?: string[];
   surfacing_cues_missing?: string[];
+  // ── Teaser key only (report_variant === 'teaser') ──
+  /** 'ask' = "What Alex will tell you if you ask"; 'outright' = "What she won't say outright". */
+  report_group?: 'ask' | 'outright';
+  /** One line: what the item covers. Static, from the key. */
+  report_description?: string;
+  /** The move that opens it, for a Not opened item. library_id is filled once JMD tags it. */
+  opening_move?: { move: string; example: string; library_id?: string | null };
 }
 
 export type TierCoverageStatus =
@@ -122,6 +129,10 @@ export interface SessionEvaluation {
   skill_label: string;
   moments?: Moment[];
   insight_coverage?: TierCoverage[];
+  /** Set for scenario sessions, e.g. 'teaser_study_that_stalled'. */
+  scenario_id?: string;
+  /** 'teaser': the What you learned tab uses the teaser layout. */
+  report_variant?: 'teaser';
 }
 
 /**

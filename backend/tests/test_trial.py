@@ -46,7 +46,9 @@ def _start(client, fresh_browser: bool = True) -> dict:
     return body
 
 
-def test_trial_is_off_by_default(client):
+def test_trial_is_off_by_default(client, monkeypatch):
+    # The shipped default; a developer's .env may turn the trial on.
+    monkeypatch.setattr(get_settings(), "trial_enabled", type(get_settings()).model_fields["trial_enabled"].default)
     assert client.post("/api/trial/start").status_code == 404
 
 

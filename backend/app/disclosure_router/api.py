@@ -36,8 +36,15 @@ from app.db import get_pool
 from app.realtime.trial_guard import check_trial_time
 
 from .classify import route, router_warmup_enabled, warm_up
-from .persona import build_instructions, choose_opener, opener_guidance, should_wrap_up, turn_guidance
-from .schema import SessionState, Turn
+from .persona import (
+    build_instructions,
+    choose_opener,
+    load_persona,
+    opener_guidance,
+    should_wrap_up,
+    turn_guidance,
+)
+from .schema import SessionState, Turn, load_map
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +59,36 @@ _MAX_TEXT = 2000
 
 def routing_enabled_for(user: CurrentUser) -> bool:
     return bool(settings.disclosure_router_enabled and user.is_trial)
+
+
+def session_scenario_id(metadata: Any) -> Optional[str]:
+    """The teaser's scenario_id if this session was minted with routing, else None.
+
+    Scoring uses this to pick the teaser SIC key; any other session (students,
+    the router-off trial) keeps its persona's full key.
+    """
+    meta = json.loads(metadata) if isinstance(metadata, str) else (metadata or {})
+    stored = meta.get(META_KEY) or {}
+    if stored.get("scenario") == TEASER:
+        return load_persona(TEASER).scenario_id
+    return None
+
+
+def check_teaser_ready() -> None:
+    """Fail fast (at startup) if the routed teaser cannot be scored.
+
+    The spec: a missing teaser key must fail at startup and never fall back to
+    the 15-item catalogue. Also checks the key and the disclosure map name the
+    same four items, since the router opens what the key grades.
+    """
+    from app.evaluation.sic_key_files import load_scenario_key
+
+    persona = load_persona(TEASER)
+    key = load_scenario_key(persona.persona_id, persona.scenario_id)
+    key_ids = {i["chunk_id"] for i in key["sic_catalog"]}
+    map_ids = {i.chunk_id for i in load_map(persona.disclosure_map).items}
+    if key_ids != map_ids:
+        raise ValueError(f"teaser SIC key items {sorted(key_ids)} do not match the disclosure map {sorted(map_ids)}")
 
 
 # ---------------------------------------------------------------------------

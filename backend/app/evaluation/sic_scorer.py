@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
-SIC_KEYS_DIR = Path(__file__).parent / "sic_keys"
+from app.evaluation.sic_key_files import SIC_KEYS_DIR, load_scenario_key, sic_key_path
 # Versioned evaluator prompt — bump version here to upgrade. v1 lives at
 # prompts/sic_system_prompt.txt (unversioned legacy location).
 DEFAULT_SIC_PROMPT_PATH = Path(__file__).parent / "prompts" / "sic" / "v2" / "system_prompt.txt"
@@ -240,7 +240,8 @@ class SICScorer:
     Grades an interview transcript against a persona's SIC key and returns
     TierCoverage payloads ready for the frontend InsightCoveragePanel.
 
-    SIC key files live in sic_keys/{persona_id}_sic_key.json.
+    SIC key files live in sic_keys/{persona_id}_sic_key.json; a scenario with
+    its own key (see sic_key_files.SCENARIO_KEYS) uses that instead.
     Each file must contain a top-level 'sic_catalog' array and a
     'tier_metadata' object keyed by tier number as a string ("1", "2", "3").
 
@@ -280,8 +281,12 @@ class SICScorer:
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
-    def _load_sic_key(self, persona_id: str) -> dict:
-        path = SIC_KEYS_DIR / f"{persona_id}_sic_key.json"
+    def _load_sic_key(self, persona_id: str, scenario_id: Optional[str] = None) -> dict:
+        if scenario_id:
+            # A scenario (the SES teaser) grades against its own key, never the
+            # persona's full catalogue.
+            return load_scenario_key(persona_id, scenario_id)
+        path = sic_key_path(persona_id)
         if not path.is_file():
             # Fail loudly. We do NOT silently fall back to another persona's key —
             # that would produce confidently-wrong coverage scores against the
@@ -469,26 +474,37 @@ class SICScorer:
             return result
 
     async def grade_raw(
-        self, persona_id: str, turns: List[dict], config: Optional[dict] = None
+        self,
+        persona_id: str,
+        turns: List[dict],
+        config: Optional[dict] = None,
+        scenario_id: Optional[str] = None,
     ) -> SICGradingResult:
         """Per-item LLM grades only — no tier arithmetic, no enrichment call.
 
         This is what evaluation runs want: the labels the statistics are computed
         from, without the second LLM call evaluate() makes for display text.
         """
-        return await self._grade(self._load_sic_key(persona_id), turns, config=config)
+        return await self._grade(self._load_sic_key(persona_id, scenario_id), turns, config=config)
 
     async def evaluate(
-        self, persona_id: str, turns: List[dict], config: Optional[dict] = None
+        self,
+        persona_id: str,
+        turns: List[dict],
+        config: Optional[dict] = None,
+        scenario_id: Optional[str] = None,
     ) -> List[dict]:
         """
-        Grade the transcript turns against the SIC key for persona_id.
+        Grade the transcript turns against the SIC key for persona_id (or for
+        scenario_id, when the session ran a scenario with its own key).
 
         Returns a list of TierCoverage dicts (sorted Tier 1 → N) ready for
-        the frontend. Raises FileNotFoundError if no SIC key exists for
-        persona_id.
+        the frontend. Raises FileNotFoundError if the key does not exist.
         """
-        sic_key = self._load_sic_key(persona_id)
+        sic_key = self._load_sic_key(persona_id, scenario_id)
+        # The teaser report uses static copy for "why it matters", so it skips
+        # the per-tier enrichment call.
+        teaser = sic_key.get("report_variant") == "teaser"
         catalog: List[dict] = sic_key.get("sic_catalog", [])
         tier_metadata: dict = sic_key.get("tier_metadata", {})
 
@@ -579,6 +595,10 @@ class SICScorer:
                     "surfacing_cues_used": cues_used,
                     "surfacing_cues_missing": cues_missing,
                 })
+                # Teaser-only display fields, carried through as authored.
+                for key in ("report_group", "report_description", "opening_move"):
+                    if key in item:
+                        item_views[-1][key] = item[key]
 
             status, pct, skill_label = _compute_status_for_tier(tier_num, item_views)
             # Same earned_mode gate _compute_status_for_tier applies. Counting
@@ -641,6 +661,8 @@ class SICScorer:
         # frontend falls back to tier_metadata.why_it_matters when it's absent. It must never sink the whole SIC result — the
         # sic_enrichment module is optional and may be absent, so degrade
         # gracefully instead of raising and losing all computed coverage.
+        if teaser:
+            return tier_coverages
         try:
             from app.evaluation.sic_enrichment import enrich_sic_results
 

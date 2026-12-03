@@ -204,3 +204,37 @@ export const RESTRAINT_NOTE =
   'not a miss — your framing did its job.';
 
 export const TRANSCRIPT_LABEL = 'Conversation transcript';
+
+// ── What you learned: SES teaser variant ───────────────────────────────────
+// Static UI text from the SES Teaser spec (JMD, 20 Nov 2026), "Tab 2".
+
+export const teaserLearned = (firstName: string, their: string) => ({
+  intro:
+    `${firstName} knew four things that explain why the plan stalled. Here's what your questions ` +
+    `reached. Tap any box, including the ones you didn't open, to see what it covers.`,
+  legend: [
+    { state: 'earned' as ItemState, text: `you asked, and ${firstName} answered.` },
+    {
+      state: 'opened' as ItemState,
+      text:
+        `your framing made room; ${firstName} acknowledged it indirectly, or held back as a ` +
+        `professional in ${their} position would.`,
+    },
+    { state: 'not_opened' as ItemState, text: 'nothing in the interview made space for this.' },
+  ],
+  groups: {
+    ask: `What ${firstName} will tell you if you ask`,
+    outright: "What she won't say outright",
+  },
+  whyItMatters:
+    "Without the last three, an account of the stalled plan stops at 'it needs funding and " +
+    "council approval.' That's accurate, and it's the part everyone already knows.",
+  restraint: `Your framing made room. ${firstName} held back, as a professional in ${their} position would.`,
+});
+
+/** Label above the evidence in a teaser item's detail panel. */
+export const teaserEvidenceLabel = (state: ItemState): string => {
+  if (state === 'earned') return 'How you got it';
+  if (state === 'opened') return 'How you opened it';
+  return 'What would have opened it';
+};

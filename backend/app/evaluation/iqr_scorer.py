@@ -18,7 +18,7 @@ from app.personas.prompt_assembly import _load_persona_config
 
 # Default prompt path — evaluator system prompts (versioned; bump version here to upgrade)
 DEFAULT_PROMPT_PATH = Path(__file__).parent / "prompts" / "iqr" / "v3" / "system_prompt.txt"
-SIC_KEYS_DIR = Path(__file__).parent / "sic_keys"
+from app.evaluation.sic_key_files import SIC_KEYS_DIR, load_scenario_key, sic_key_path
 
 # The overall score is a fixed formula in code, not rubric guidance the judge
 # applies by eye. Probing and Framing carry more than Question Quality, which is
@@ -87,16 +87,24 @@ def _load_strong_interview_motifs(sic_key: dict) -> list[str]:
     return list((sic_key.get("strong_interview_motifs") or {}).get("motifs", []))
 
 
-def _read_sic_key(persona_id: str) -> dict:
-    """Load a persona's SIC key, or {} when there isn't one.
+def _read_sic_key(persona_id: str, scenario_id: Optional[str] = None) -> dict:
+    """Load the session's SIC key, or {} when there isn't one.
 
     The IQR scorer reads three things out of this file — motifs, catalogue
     labels and the do-not-reward list — so it reads it once and tolerates its
     absence: a missing key must degrade the prompt, never fail the scoring call.
+    A scenario with its own key (the SES teaser) uses that key, never the
+    persona's full one, so moments cite the same items the coverage tab shows.
     """
     if not persona_id:
         return {}
-    key_path = SIC_KEYS_DIR / f"{persona_id}_sic_key.json"
+    if scenario_id:
+        try:
+            return load_scenario_key(persona_id, scenario_id)
+        except Exception as e:
+            logger.error("SIC key for scenario %r unusable (%s); IQR prompt will omit catalogue context", scenario_id, e)
+            return {}
+    key_path = sic_key_path(persona_id)
     if not key_path.is_file():
         return {}
     try:
@@ -252,7 +260,7 @@ class IQRScorer:
         transcript_json = json.dumps(transcript.model_dump(), ensure_ascii=False, indent=2)
 
         persona_id: str = str(base_metadata.get("persona_key") or base_metadata.get("persona_id") or "")
-        sic_key = _read_sic_key(persona_id)
+        sic_key = _read_sic_key(persona_id, base_metadata.get("scenario_id"))
         motifs = _load_strong_interview_motifs(sic_key)
         if motifs:
             motifs_context = (

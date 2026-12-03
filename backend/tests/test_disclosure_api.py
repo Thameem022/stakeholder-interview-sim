@@ -362,3 +362,98 @@ def test_flag_off_mint_does_not_warm_up(client, trial_on, sent_session, monkeypa
     _start_guest(client)
     client.post("/api/realtime/token", json={"persona_id": "alex_martinez"})
     assert calls == []
+
+
+# ---------------------------------------------------------------------------
+# Interview length: with routing on, the teaser config sets it (5:00)
+# ---------------------------------------------------------------------------
+
+
+def test_routed_trial_lasts_five_minutes_whatever_the_env_says(client, routing_on, monkeypatch):
+    monkeypatch.setattr(get_settings(), "trial_interview_minutes", 2)  # e.g. a stale .env
+    client.cookies.clear()
+    body = client.post("/api/trial/start").json()
+    _created.append(body["user"]["id"])
+    assert body["interview_minutes"] == 5
+
+
+def test_routed_trial_cap_follows_the_teaser_config(client, routing_on, sent_session, router_says, monkeypatch):
+    monkeypatch.setattr(get_settings(), "trial_interview_minutes", 2)
+    _, sid = _routed_session(client, sent_session)
+    router_says.label("general", "alex_teaser_t1_formal_path")
+    # 4:35 in: past a 2-minute env cap, inside the teaser's 5:00 (+30 s grace), and past the 4:30 wrap-up.
+    sql("UPDATE interview_sessions SET started_at = now() - interval '275 seconds' WHERE id = %s", (sid,))
+    r = client.post("/api/realtime/route", json={"session_id": sid, "text": "Why?"})
+    assert r.status_code == 200 and r.json()["wrap_up"] is True
+    # Past 5:30: refused.
+    sql("UPDATE interview_sessions SET started_at = now() - interval '335 seconds' WHERE id = %s", (sid,))
+    assert client.post("/api/realtime/route", json={"session_id": sid, "text": "And?"}).status_code == 410
+
+
+def test_mint_uses_the_spec_opener_by_default(client, routing_on, sent_session, monkeypatch):
+    monkeypatch.delenv("DISCLOSURE_ROUTER_OPENER", raising=False)
+    uid = _start_guest(client)
+    client.post("/api/realtime/token", json={"persona_id": "alex_martinez"})
+    assert _state(_session_for(uid))["state"]["opener_id"] == "spec"
+
+
+# ---------------------------------------------------------------------------
+# Scoring a routed session uses the teaser key (SIC and IQR)
+# ---------------------------------------------------------------------------
+
+
+class _FakeIQR:
+    seen: list = []
+
+    def __init__(self, *a, **k):
+        self.prompt_version = "test"
+        self.last_model_used = "fake"
+
+    async def evaluate(self, transcript, config=None):
+        _FakeIQR.seen.append(dict(transcript.metadata))
+        return SimpleNamespace(model_dump=lambda: {"metadata": {}, "dimensions": [], "overall_score": 5.0,
+                                                   "skill_label": "x", "moments": []})
+
+
+def _patch_scorers(monkeypatch):
+    from app.evaluation import iqr_scorer, sic_scorer
+
+    sic_calls = []
+
+    async def fake_sic(self, persona_id, turns, config=None, scenario_id=None):
+        sic_calls.append(scenario_id)
+        return [{"tier": 1, "items": [{"chunk_id": "x", "display_label": "The formal path"}]}]
+
+    _FakeIQR.seen = []
+    monkeypatch.setattr(iqr_scorer, "IQRScorer", _FakeIQR)
+    monkeypatch.setattr(sic_scorer.SICScorer, "__init__", lambda self, *a, **k: None)
+    monkeypatch.setattr(sic_scorer.SICScorer, "prompt_version", "test", raising=False)
+    monkeypatch.setattr(sic_scorer.SICScorer, "last_model_used", "fake", raising=False)
+    monkeypatch.setattr(sic_scorer.SICScorer, "evaluate", fake_sic)
+    return sic_calls
+
+
+def test_scoring_a_routed_session_uses_the_teaser_key(client, routing_on, sent_session, monkeypatch):
+    _, sid = _routed_session(client, sent_session)
+    _save_transcript(sid, [("assistant", "Hi."), ("user", "Why hasn't it been built?")])
+    sic_calls = _patch_scorers(monkeypatch)
+
+    r = client.post(f"/api/eval/iqr?session_id={sid}")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["report_variant"] == "teaser" and body["scenario_id"] == "teaser_study_that_stalled"
+    assert sic_calls == ["teaser_study_that_stalled"]
+    assert _FakeIQR.seen[0]["scenario_id"] == "teaser_study_that_stalled"
+    stored = scalar(
+        "SELECT scorer_metadata->>'scenario_id' FROM session_evaluations WHERE session_id = %s", (sid,)
+    )
+    assert stored == "teaser_study_that_stalled"
+
+
+def test_scoring_a_student_session_keeps_the_full_key(logged_in_client, routing_on, monkeypatch, owned_session):
+    client, uid = logged_in_client
+    sid = owned_session(uid, transcript='[{"role":"user","text":"hi","timestamp":"t"}]')
+    sic_calls = _patch_scorers(monkeypatch)
+    body = client.post(f"/api/eval/iqr?session_id={sid}").json()
+    assert sic_calls == [None]
+    assert "report_variant" not in body and "scenario_id" not in body

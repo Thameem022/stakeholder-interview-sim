@@ -36,7 +36,7 @@ from openai import AsyncOpenAI
 
 from app.config import settings
 
-from .classify import ClassifyResult, route
+from .classify import ClassifyResult, route, router_warmup_enabled, warm_up
 from .persona import build_instructions, choose_opener, load_persona, opener_guidance, should_wrap_up, turn_guidance
 from .schema import Instruction, SessionState, Turn, load_map
 
@@ -124,7 +124,11 @@ class Session:
         return (resp.choices[0].message.content or "").strip()
 
     async def start(self, opener_id: Optional[str] = None, start_at_s: float = 0.0) -> str:
-        _, self.state = choose_opener(NAME, self.state, opener_id=opener_id)
+        opener_choice, self.state = choose_opener(NAME, self.state, opener_id=opener_id)
+        # Same as the server's token mint: warm the router before the first
+        # turn, so scripts measure what a live session sees.
+        if router_warmup_enabled():
+            await warm_up(NAME, [Turn(role="persona", text=opener_choice.text), Turn(role="student", text="Hello.")], self.state)
         self.messages = [
             {"role": "system", "content": build_instructions(NAME)},
             {"role": "system", "content": opener_guidance(NAME, self.state)},

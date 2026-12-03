@@ -18,10 +18,27 @@ from app.auth.dependencies import CurrentUser
 from app.auth.errors import auth_error
 from app.config import settings
 from app.db import get_pool
+from app.disclosure_router.persona import load_persona
 from app.personas.trial_briefing import TRIAL_ALEX_INSTRUCTIONS, TRIAL_PERSONA_ID
 
 # Slack for network latency and the last turn finishing after the client timer.
 _GRACE_SECONDS = 30
+
+# With the disclosure router on, the trial is the routed teaser.
+_TEASER = "alex_teaser"
+
+
+def trial_interview_seconds() -> int:
+    """How long a trial interview lasts.
+
+    With the disclosure router on, the trial is the five-minute teaser and its
+    own config (personas/alex_teaser.json, timing.interview_seconds) sets the
+    length, so the 4:30 wrap-up and the 5:00 end come from one place and an
+    env value cannot pull them apart. Otherwise TRIAL_INTERVIEW_MINUTES does.
+    """
+    if settings.disclosure_router_enabled:
+        return load_persona(_TEASER).timing.interview_seconds
+    return settings.trial_interview_minutes * 60
 
 
 # A mint can fail after the row is written (OpenAI error, microphone denied and
@@ -104,7 +121,7 @@ async def trial_status(conn, user_id: UUID) -> tuple[bool, bool]:
          WHERE user_id = $1
         """,
         user_id,
-        float(settings.trial_interview_minutes * 60 + _GRACE_SECONDS),
+        float(trial_interview_seconds() + _GRACE_SECONDS),
     )
     return row["used"], row["mints"] >= _TRIAL_MAX_MINTS or row["expired"]
 
@@ -126,7 +143,7 @@ async def check_trial_time(user: CurrentUser) -> None:
              WHERE user_id = $1
             """,
             user.id,
-            float(settings.trial_interview_minutes * 60 + _GRACE_SECONDS),
+            float(trial_interview_seconds() + _GRACE_SECONDS),
         )
     # NULL when there is no row yet: nothing to time.
     if expired:

@@ -9,6 +9,7 @@ two conflict (as the trial instructions already do in realtime/token.py).
 from __future__ import annotations
 
 import json
+import os
 import random
 from functools import lru_cache
 from pathlib import Path
@@ -49,12 +50,15 @@ class TeaserPersona(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     about: Optional[str] = Field(default=None, alias="_about")
+    openers_note: Optional[str] = Field(default=None, alias="_openers_note")
     version: str
     persona_id: str
     scenario_id: str
     disclosure_map: str
     instructions_file: str
     openers: List[Opener] = Field(min_length=1)
+    # The opener every session uses unless DISCLOSURE_ROUTER_OPENER says otherwise.
+    default_opener: str
     timing: Timing
     wrap_up_guidance: str
 
@@ -72,6 +76,8 @@ class TeaserPersona(BaseModel):
         ids = [o.id for o in self.openers]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate opener id")
+        if self.default_opener not in ids:
+            raise ValueError(f"default_opener {self.default_opener!r} is not one of the openers")
         # Every opener must carry the cues planted "in the opener": the scenario
         # (and its SIC key) depends on the student being able to pick them up.
         planted = [c.cue for c in dmap.planted_cues if c.said_in == "opener"]
@@ -109,6 +115,12 @@ def build_instructions(name: str) -> str:
     return f"{build_persona_system_prompt(persona.persona_id)}\n\n{teaser_block(name)}"
 
 
+# DISCLOSURE_ROUTER_OPENER: unset uses the persona's default_opener (the
+# spec's line), "random" rotates through all openers, an opener id forces one.
+OPENER_ENV = "DISCLOSURE_ROUTER_OPENER"
+RANDOM_OPENER = "random"
+
+
 def choose_opener(
     name: str,
     state: SessionState,
@@ -120,16 +132,25 @@ def choose_opener(
 
     - If the state already has an opener, it is kept (a reconnect or retry must
       not change how the interview started).
-    - Otherwise `opener_id` forces one (tests, scripted transcripts), or one is
-      chosen at random.
+    - Otherwise `opener_id` forces one (tests, scripted transcripts), and `rng`
+      picks one at random with that generator.
+    - Otherwise DISCLOSURE_ROUTER_OPENER decides; unset means the persona's
+      `default_opener`. The SES teaser spec asks for its exact opener in 10 of
+      10 runs, so that is the default and the variants are opt-in.
     """
     persona = load_persona(name)
     if state.opener_id:
         return persona.opener(state.opener_id), state
     if opener_id:
         chosen = persona.opener(opener_id)
+    elif rng is not None:
+        chosen = rng.choice(persona.openers)
     else:
-        chosen = (rng or random).choice(persona.openers)
+        setting = os.environ.get(OPENER_ENV, "").strip()
+        if setting == RANDOM_OPENER:
+            chosen = random.choice(persona.openers)
+        else:
+            chosen = persona.opener(setting or persona.default_opener)
     return chosen, state.model_copy(update={"opener_id": chosen.id})
 
 

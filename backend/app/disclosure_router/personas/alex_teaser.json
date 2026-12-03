@@ -5,6 +5,7 @@
   "scenario_id": "teaser_study_that_stalled",
   "disclosure_map": "alex_teaser",
   "instructions_file": "alex_teaser_instructions.txt",
+  "_openers_note": "The spec opener is the default (SES Teaser spec: 'Alex opens with the Public Works line in 10 of 10 runs'). The others are opt-in via DISCLOSURE_ROUTER_OPENER=random or an opener id.",
   "openers": [
     {
       "id": "spec",
@@ -23,6 +24,7 @@
       "text": "Hi, good to meet you. So I have about five minutes before I need to get over to a flooding coordination meeting with Public Works, but I'm happy to talk. Where would you like to start?"
     }
   ],
+  "default_opener": "spec",
   "timing": {
     "interview_seconds": 300,
     "wrap_up_at_seconds": 270

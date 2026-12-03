@@ -21,7 +21,7 @@ import type { ItemState, SICItem, TierCoverage } from './types';
  * single biggest loss in the old layout.
  */
 
-function Chip({ state }: { state: ItemState }) {
+export function Chip({ state }: { state: ItemState }) {
   return (
     <span style={{
       fontFamily: MONO,
@@ -36,7 +36,7 @@ function Chip({ state }: { state: ItemState }) {
   );
 }
 
-function ItemBox({
+export function ItemBox({
   item, state, selected, onSelect,
 }: {
   item: SICItem; state: ItemState; selected: boolean; onSelect: () => void;

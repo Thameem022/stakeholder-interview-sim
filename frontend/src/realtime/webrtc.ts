@@ -10,7 +10,7 @@
 //   - per-turn transcript persistence
 //   - retrieve_context tool fulfillment (RAG)
 
-import { getRealtimeToken, postRetrieve, postTranscript } from '../api'
+import { getRealtimeToken, postRetrieve, postRoute, postTranscript } from '../api'
 
 export interface RealtimeCallbacks {
   onSessionReady?: (sessionId: string) => void
@@ -74,6 +74,12 @@ export class RealtimeWebRTCSession {
   private toolArgsBuf: Record<string, string> = {}
   private micMuted = false
   private lastResponseDoneAt = 0
+  // Disclosure router (trial only, server flag). When on, the server set
+  // create_response=false: Alex speaks first from the opener guidance, and
+  // each reply is requested here after /realtime/route returns that turn's
+  // private guidance. When off, nothing below changes the existing flow.
+  private routing = false
+  private openerGuidance: string | null = null
 
   get analyserNode(): AnalyserNode | null {
     return this.analyser
@@ -90,11 +96,13 @@ export class RealtimeWebRTCSession {
   async connect(opts: ConnectOptions): Promise<void> {
     this.personaId = opts.personaId
 
-    const { ephemeral_key, session_id, model } = await getRealtimeToken(
+    const { ephemeral_key, session_id, model, routing, opener_guidance } = await getRealtimeToken(
       opts.personaId,
       opts.voiceId
     )
     this.sessionId = session_id
+    this.routing = Boolean(routing)
+    this.openerGuidance = opener_guidance ?? null
     opts.callbacks.onSessionReady?.(session_id)
 
     const pc = new RTCPeerConnection()
@@ -129,6 +137,10 @@ export class RealtimeWebRTCSession {
       void this.handleEvent(e.data, opts.callbacks)
     }
     dc.onerror = (e) => opts.callbacks.onError?.(`data channel error: ${String(e)}`)
+    if (this.routing) {
+      // Alex speaks first: her opener, as soon as events can be sent.
+      dc.onopen = () => this.respond(this.openerGuidance)
+    }
 
     const offer = await pc.createOffer()
     await pc.setLocalDescription(offer)
@@ -177,6 +189,8 @@ export class RealtimeWebRTCSession {
     this.micMuted = false
     this.assistantBuf = ''
     this.toolArgsBuf = {}
+    this.routing = false
+    this.openerGuidance = null
     // sessionId left as-is so the caller can still navigate to /score/:id
   }
 
@@ -301,6 +315,8 @@ export class RealtimeWebRTCSession {
             text.length <= 6 &&
             /^(bye-bye|bye|thanks?|thank you|you|uh|um)\.?$/i.test(text) &&
             Date.now() - this.lastResponseDoneAt < 2000
+          // With routing on, a dropped artifact gets no reply at all (there is
+          // no automatic response), which is the point of dropping it.
           if (isHallucination) break
           cb.onUserTranscript?.(text)
           if (this.sessionId) {
@@ -308,7 +324,15 @@ export class RealtimeWebRTCSession {
               if (isAuthExpiry(e)) cb.onAuthExpired?.()
             })
           }
+          if (this.routing) void this.routeAndRespond(text, cb)
         }
+        break
+      }
+
+      case 'conversation.item.input_audio_transcription.failed': {
+        // No text to route, but the student did speak: let Alex answer
+        // without turn guidance rather than leave them waiting in silence.
+        if (this.routing) this.respond(null)
         break
       }
 
@@ -418,6 +442,45 @@ export class RealtimeWebRTCSession {
       cb.onError?.(`retrieve failed: ${e?.message ?? String(e)}`)
       this.sendToolOutput(callId, '(retrieval failed)')
     }
+  }
+
+  /**
+   * Routing only: get this turn's private guidance, then ask Alex to reply.
+   * Any failure still produces a reply (without guidance), so the interview
+   * never stalls on the router.
+   */
+  private async routeAndRespond(text: string, cb: RealtimeCallbacks): Promise<void> {
+    let guidance: string | null = null
+    if (this.sessionId) {
+      try {
+        guidance = (await postRoute(this.sessionId, text)).guidance
+      } catch (e) {
+        if (isAuthExpiry(e)) {
+          cb.onAuthExpired?.()
+          return
+        }
+        console.warn('disclosure route failed; replying without guidance', e)
+      }
+    }
+    this.respond(guidance)
+  }
+
+  /** Add optional private guidance as a system item, then request Alex's reply. */
+  private respond(guidance: string | null): void {
+    if (!this.dc || this.dc.readyState !== 'open') return
+    if (guidance) {
+      this.dc.send(
+        JSON.stringify({
+          type: 'conversation.item.create',
+          item: {
+            type: 'message',
+            role: 'system',
+            content: [{ type: 'input_text', text: guidance }],
+          },
+        })
+      )
+    }
+    this.dc.send(JSON.stringify({ type: 'response.create' }))
   }
 
   private sendToolOutput(callId: string, output: string): void {

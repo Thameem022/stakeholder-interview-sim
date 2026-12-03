@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 
 import HowYouInterviewed from './score/HowYouInterviewed';
 import WhatYouLearned from './score/WhatYouLearned';
+import TeaserLearned, { teaserFactCount } from './score/TeaserLearned';
 import { MONO, PAGE_MAX, T } from './score/theme';
 import { TAB_LABELS, TRANSCRIPT_LABEL, personaCopy } from './score/copy';
 import { itemState } from './score/types';
@@ -71,7 +72,9 @@ export default function ScoreReport({ evaluation, onClose }: ScoreReportProps) {
   const turns = (evaluation.metadata as { turns?: Array<{ turn_id: number; speaker: string; text: string }> })?.turns;
   const coverage = evaluation.insight_coverage;
   const hasCoverage = Array.isArray(coverage) && coverage.length > 0;
-  const { opened, total } = openedCount(coverage);
+  // The SES teaser counts facts only ("2 / 3"); its Tier 3 signal is never counted.
+  const teaser = evaluation.report_variant === 'teaser';
+  const { opened, total } = teaser ? teaserFactCount(coverage) : openedCount(coverage);
 
   const personaKey = evaluation.metadata?.persona_key;
   const persona = personaCopy(typeof personaKey === 'string' ? personaKey : undefined);
@@ -165,7 +168,15 @@ export default function ScoreReport({ evaluation, onClose }: ScoreReportProps) {
           />
         )}
 
-        {activeTab === 'learned' && hasCoverage && (
+        {activeTab === 'learned' && hasCoverage && teaser && (
+          <TeaserLearned
+            tiers={coverage!}
+            firstName={persona.firstName}
+            their={persona.their}
+          />
+        )}
+
+        {activeTab === 'learned' && hasCoverage && !teaser && (
           <WhatYouLearned
             tiers={coverage!}
             firstName={persona.firstName}

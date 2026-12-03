@@ -33,11 +33,15 @@ from app.config import settings
 from app.db import close_pool, init_pool
 from app.realtime.retrieve import router as realtime_retrieve_router
 from app.realtime.token import router as realtime_token_router
+from app.disclosure_router.api import check_teaser_ready
 from app.disclosure_router.api import router as disclosure_router_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.disclosure_router_enabled:
+        # The routed teaser must be scorable with its own key; refuse to start otherwise.
+        check_teaser_ready()
     await init_pool(settings.database_url)
     yield
     await close_pool()

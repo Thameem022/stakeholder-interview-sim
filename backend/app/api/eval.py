@@ -17,6 +17,7 @@ from app.auth.dependencies import (
     require_user,
 )
 from app.db import get_pool
+from app.disclosure_router.api import session_scenario_id
 
 logger = logging.getLogger(__name__)
 
@@ -240,13 +241,16 @@ async def eval_iqr(session_id: UUID, user: Annotated[CurrentUser, Depends(requir
     turns = sanitize_transcript(turns)
     meta = _parse_metadata(session["metadata"])
     persona_id = session["persona_id"]
+    # Routed teaser sessions grade against the teaser key (4 items), in both
+    # scorers; everything else keeps the persona's full key.
+    scenario_id = session_scenario_id(meta)
 
     iqr_transcript = convert_transcript_to_iqr(
         {
             "turns": turns,
             "persona_key": persona_id,
             "session_id": str(session_id),
-            "metadata": meta,
+            "metadata": {**meta, "scenario_id": scenario_id} if scenario_id else meta,
         }
     )
 
@@ -255,7 +259,7 @@ async def eval_iqr(session_id: UUID, user: Annotated[CurrentUser, Depends(requir
 
     iqr_result, sic_result = await asyncio.gather(
         iqr_scorer.evaluate(iqr_transcript),
-        sic_scorer.evaluate(persona_id, turns),
+        sic_scorer.evaluate(persona_id, turns, scenario_id=scenario_id),
         return_exceptions=True,
     )
 
@@ -272,6 +276,10 @@ async def eval_iqr(session_id: UUID, user: Annotated[CurrentUser, Depends(requir
         {"turn_id": t.turn_id, "speaker": t.speaker, "text": t.text}
         for t in iqr_transcript.turns
     ]
+
+    if scenario_id:
+        payload["scenario_id"] = scenario_id
+        payload["report_variant"] = "teaser"
 
     if isinstance(sic_result, Exception):
         logger.warning(f"SIC scoring failed for session {session_id}: {sic_result}")
@@ -302,6 +310,8 @@ async def eval_iqr(session_id: UUID, user: Annotated[CurrentUser, Depends(requir
             # Which weighting produced overall_score, so a stored row can never
             # claim a formula it was not scored with.
             "iqr_weights_version": IQR_WEIGHTS_VERSION,
+            # Keeps teaser runs separable from pilot evidence.
+            "scenario_id": scenario_id,
         },
     )
     return payload
@@ -316,7 +326,9 @@ async def eval_sic(session_id: UUID, user: Annotated[CurrentUser, Depends(requir
     turns = sanitize_transcript(_parse_transcript(session["transcript"]))
 
     scorer = SICScorer()
-    result = await scorer.evaluate(session["persona_id"], turns)
+    result = await scorer.evaluate(
+        session["persona_id"], turns, scenario_id=session_scenario_id(_parse_metadata(session["metadata"]))
+    )
     return result
 
 

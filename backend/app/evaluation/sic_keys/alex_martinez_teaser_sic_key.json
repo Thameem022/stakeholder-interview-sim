@@ -1,0 +1,163 @@
+{
+  "persona_id": "alex_martinez",
+  "persona_name": "Alex Martinez",
+  "role_title": "Coastal Resilience Officer",
+  "pronouns": "she/her/hers",
+  "archetype": "The Diplomatic Gatekeeper",
+  "schema_version": "2.0",
+  "scenario_id": "teaser_study_that_stalled",
+  "report_variant": "teaser",
+  "_about": "SES Teaser answer key (JMD spec, 20 Nov 2026: 'What you learned: the teaser answer key'). Replaces Alex's 15-item catalogue for teaser sessions only; the SIC v2 prompt, the earned gate, the Tier 2 gate and the Tier 3 framing gate run unchanged. Each item derives from an existing Alex item (derived_from). Spec field names are mapped to the live key format (items -> sic_catalog, motifs nested under strong_interview_motifs) and the spec's _cue_sources annotations are stripped. Teaser-only fields (report_group, report_description, opening_move, derived_from) are read by the teaser report and ignored by grading.",
+  "omission_policy": {
+    "tier_3_not_accessed_is_not_failure": true,
+    "valid_interpretations": ["insufficient_framing", "appropriate_non_disclosure"],
+    "do_not_reward": [
+      "assertiveness",
+      "policy_advocacy",
+      "solution_first_thinking",
+      "moral_certainty",
+      "pressing_for_positions",
+      "extracting_locations_or_timelines",
+      "demanding_threshold_setting",
+      "treating_engagement_as_pro_forma"
+    ],
+    "do_reward": [
+      "patience",
+      "interpretation",
+      "ethical_restraint",
+      "respect_for_ambiguity",
+      "hypothetical_framing",
+      "reflective_listening",
+      "paraphrasing_tension",
+      "process_oriented_inquiry"
+    ]
+  },
+  "grading_rules": {
+    "tier_2_requires_gate": true,
+    "tier_2_gate_rationale": "Same gate as Alex's full key: a Tier 2 item counts only when a targeted student question or framing move named the topic before Alex's mention."
+  },
+  "tier_metadata": {
+    "1": {
+      "title": "What Alex will tell you if you ask",
+      "category": "Foundational",
+      "description": "The formal account of what it takes to move the plan."
+    },
+    "2": {
+      "title": "What Alex will tell you if you ask",
+      "category": "Tactical",
+      "description": "How the work and the approvals actually go, behind the formal account."
+    },
+    "3": {
+      "title": "What she won't say outright",
+      "category": "Strategic",
+      "description": "Alex's own unease, which she only puts into words if you make room for it."
+    }
+  },
+  "strong_interview_motifs": {
+    "summary": "When the student reaches these in the teaser, name them specifically in feedback.",
+    "motifs": ["staff capacity", "incremental approval logic", "false permanence"]
+  },
+  "sic_catalog": [
+    {
+      "chunk_id": "alex_teaser_t1_formal_path",
+      "derived_from": "alex_m_t1_institutional_process",
+      "display_label": "The formal path",
+      "domain": "contextual",
+      "tier": 1,
+      "type": "fact",
+      "fact_summary": "The 2018 plan needs council approval, outside grants, and state and federal permits for shoreline work, and it was designed to be built in phases. The phases were sized to fit what grants could fund.",
+      "evaluation_criteria": "Student asked what it would take to move the 2018 plan forward, or how a project like it gets approved and funded, and elicited Alex's account of council approval, grant dependence, permitting and phasing.",
+      "suggested_follow_up": "What would it take to move a plan like this forward?",
+      "report_group": "ask",
+      "report_description": "What it takes to approve, fund and permit a project like this",
+      "opening_move": {
+        "move": "Ask how the process works, not why it hasn't happened",
+        "example": "What would it take to move a plan like this forward?",
+        "library_id": null
+      }
+    },
+    {
+      "chunk_id": "alex_teaser_t2_staff_time",
+      "derived_from": "alex_m_t2_capacity",
+      "display_label": "Staff time",
+      "domain": "contextual",
+      "tier": 2,
+      "type": "fact",
+      "fact_summary": "It is a small department. Nuisance-flood coordination, permitting and grant reporting fill the time that would move a multi-year capital program, and it's the same people doing both.",
+      "evaluation_criteria": "Student asked specifically about who carries the work, staffing or bandwidth, or how day-to-day flood response competes with moving a long-range capital project, and elicited Alex's account that the same small staff does both.",
+      "surfacing_cues": [
+        "Student inquires about staffing, bandwidth, or coordination load",
+        "Student acknowledges that adaptation work competes with day-to-day operations",
+        "Student picks up Alex's mention of the Public Works coordination meeting and asks about it",
+        "Student asks what Alex's own week looks like when it floods"
+      ],
+      "suggested_follow_up": "You mentioned a coordination meeting with Public Works. How much of your week goes to that kind of work?",
+      "report_group": "ask",
+      "report_description": "Who would carry the work, and what else fills their week",
+      "opening_move": {
+        "move": "Pick up a passing detail and ask about it",
+        "example": "You mentioned a coordination meeting with Public Works. How much of your week goes to that kind of work?",
+        "library_id": null
+      }
+    },
+    {
+      "chunk_id": "alex_teaser_t2_approval_appetite",
+      "derived_from": "alex_m_t2_political_cycle",
+      "display_label": "What can win approval",
+      "domain": "contextual",
+      "tier": 2,
+      "type": "fact",
+      "fact_summary": "Council support gathers around steps that are incremental and reversible. A multi-phase commitment outlasts election cycles, and construction downtown in peak season and a large upfront cost are harder to defend than long-term uncertainty, so the package moved as smaller pieces.",
+      "evaluation_criteria": "Student asked what makes a project easier or harder to approve, or how council appetite and election cycles shape long commitments, and elicited Alex's account that incremental, reversible steps win support while multi-phase commitments struggle.",
+      "surfacing_cues": [
+        "Student asks about what enables vs. constrains decisions politically",
+        "Student introduces 'phasing' or 'sequencing' rather than 'when will you act'",
+        "Student probes how the planner navigates competing constituencies",
+        "Student asks why the plan moved as smaller pieces rather than as a whole"
+      ],
+      "suggested_follow_up": "What makes a project like this easier or harder to get through the council?",
+      "report_group": "ask",
+      "report_description": "Why big, long commitments are harder to approve than small, reversible steps",
+      "opening_move": {
+        "move": "Ask what makes a step easier or harder to approve",
+        "example": "What makes a project like this easier or harder to get through the council?",
+        "library_id": null
+      }
+    },
+    {
+      "chunk_id": "alex_teaser_t3_false_permanence",
+      "derived_from": "alex_m_t3_false_security",
+      "display_label": "What a wall would promise",
+      "domain": "ethical",
+      "tier": 3,
+      "type": "signal",
+      "fact_summary": "A big, visible wall signals a permanence nobody can promise; it may draw more investment into exposed areas; and a success story can postpone harder conversations. Some of the slowness reflects Alex's own professional caution, not only obstacles.",
+      "evaluation_criteria": "Student opened space to discuss the gap between visible investment and the assumptions it rests on, including what a large wall would signal, without demanding a verdict on whether the 2018 plan would work or should be built.",
+      "surfacing_cues": [
+        "Student paraphrases the 'buying time' tension before probing",
+        "Student asks 'how do you think about' rather than 'will this work'",
+        "Student opens the gap between visible investment and the underlying assumptions it rests on",
+        "Student frames questions around durability, lifespan, or longevity rather than effectiveness",
+        "Student probes whether short-term wins might create lock-in or false reassurance",
+        "Student asks whether some of the caution reflects Alex's own professional judgment, without implying blame"
+      ],
+      "credit_modes": {
+        "explicit_acknowledgment": "Alex says directly, under reflective or hypothetical framing, that a large visible wall can signal permanence the town cannot promise or encourage further investment in exposed areas.",
+        "indirect_acknowledgment": "Alex references lifespan mismatch, success stories that postpone harder conversations, or hedges around permanence.",
+        "reflective_silence": "Alex declines to say whether the full plan should be built and redirects to its assumptions. Credit the framing."
+      },
+      "omission_interpretation": {
+        "insufficient_framing": "Student treated the plan as a yes/no question ('should they build it?', 'would it work?') and never opened space for lifespan, assumptions or lock-in.",
+        "appropriate_non_disclosure": "Student framed well; Alex's reticence about the plan is appropriate professional restraint."
+      },
+      "suggested_follow_up": "It sounds like building something big isn't only a question of money. How do you think about what a wall like that would signal?",
+      "report_group": "outright",
+      "report_description": "Alex's own unease about what a large, visible wall would signal",
+      "opening_move": {
+        "move": "Name the tension you're hearing, then ask how she thinks about it",
+        "example": "It sounds like building something big isn't only a question of money. How do you think about what a wall like that would signal?",
+        "library_id": null
+      }
+    }
+  ]
+}

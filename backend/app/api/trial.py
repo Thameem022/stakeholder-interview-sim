@@ -26,7 +26,7 @@ from app.auth.sessions import create_session, load_session_user, set_session_coo
 from app.config import settings
 from app.db import get_pool
 from app.personas.trial_briefing import TRIAL_BRIEFING
-from app.realtime.trial_guard import trial_status
+from app.realtime.trial_guard import trial_interview_seconds, trial_status
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,8 @@ def _payload(user) -> dict:
             "is_trial": True,
         },
         "briefing": TRIAL_BRIEFING,
-        "interview_minutes": settings.trial_interview_minutes,
+        # The browser's countdown; the same length the server enforces.
+        "interview_minutes": trial_interview_seconds() / 60,
     }
 
 

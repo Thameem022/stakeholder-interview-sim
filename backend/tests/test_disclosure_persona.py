@@ -185,3 +185,33 @@ def test_guidance_never_reveals_tier3_for_a_verdict():
                  picked_up_cue=False, confidence=0.95, rationale="")
     instr, _ = decide(NAME, d, SessionState())
     assert "permanence nobody can promise" not in turn_guidance(NAME, instr)
+
+
+
+# --- Default opener: the spec's line, 10 of 10 runs -------------------------
+
+
+def test_sessions_open_with_the_spec_line_by_default(monkeypatch):
+    monkeypatch.delenv("DISCLOSURE_ROUTER_OPENER", raising=False)
+    spec = load_persona(NAME).opener("spec")
+    for _ in range(10):
+        opener, state = choose_opener(NAME, SessionState())
+        assert opener == spec and state.opener_id == "spec"
+    assert load_persona(NAME).default_opener == "spec"
+
+
+def test_opener_env_rotates_or_forces(monkeypatch):
+    monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "random")
+    seen = {choose_opener(NAME, SessionState())[0].id for _ in range(200)}
+    assert seen == {o.id for o in load_persona(NAME).openers}
+    monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "warm")
+    assert choose_opener(NAME, SessionState())[0].id == "warm"
+    monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "nope")
+    with pytest.raises(KeyError):
+        choose_opener(NAME, SessionState())
+
+
+def test_default_opener_must_exist(raw):
+    raw["default_opener"] = "missing"
+    with pytest.raises(ValidationError):
+        TeaserPersona.model_validate(raw)
