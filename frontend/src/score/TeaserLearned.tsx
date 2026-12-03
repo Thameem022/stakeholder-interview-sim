@@ -102,6 +102,14 @@ function TeaserDetail({ item, firstName, their }: { item: SICItem; firstName: st
                 borderRadius: '0 8px 8px 0', padding: '0.55rem 0.9rem',
                 color: T.textBody, fontSize: '0.9rem', lineHeight: 1.6,
               }}>
+                {move.library_label && (
+                  <div style={{
+                    fontFamily: MONO, fontSize: '0.64rem', letterSpacing: '0.06em',
+                    textTransform: 'uppercase', color: T.teal, marginBottom: '0.2rem',
+                  }}>
+                    {move.library_label}
+                  </div>
+                )}
                 <strong style={{ color: T.textPrimary }}>{move.move}</strong>
                 <div style={{ fontFamily: SERIF, fontStyle: 'italic', marginTop: '0.25rem' }}>
                   &ldquo;{move.example}&rdquo;

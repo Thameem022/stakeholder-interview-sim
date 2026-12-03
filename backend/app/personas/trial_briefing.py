@@ -114,3 +114,86 @@ TRIAL_BRIEFING: dict = {
         "more guarded, and the scoring does not reward it."
     ),
 }
+
+
+# The SES teaser ("The Study That Stalled"), served instead of TRIAL_BRIEFING
+# when the disclosure router is on. Copy is the JMD spec's final draft (Screen
+# 1: Briefing, Screen 2: Guide), verbatim. Unlike the briefing above it names
+# no target and teaches no technique: the goal is a question to investigate,
+# and the report reveals what was there to find.
+TEASER_BRIEFING: dict = {
+    "variant": "teaser",
+    "persona_id": TRIAL_PERSONA_ID,
+    "persona_name": "Alex Martinez",
+    "persona_role": "Coastal Resilience Officer, Harbortown",
+    "sections": [
+        {
+            "label": "The situation",
+            "text": (
+                "Harbortown is a coastal town where flooding has shifted from an "
+                "occasional storm problem to a regular event. High tides now push water "
+                "into downtown streets several times a year, and the town's own "
+                "projections show it happening far more often in the decades ahead."
+            ),
+        },
+        {
+            "label": "The study",
+            "text": (
+                "In 2018 the town commissioned a study of how to protect its downtown "
+                "waterfront. It found that raised seawalls, flood barriers, higher roads "
+                "and pumps could sharply reduce downtown flooding until about 2050. The "
+                "cost was high but in line with similar towns if built in phases. Since "
+                "then the town has repaired some seawalls and added pumps in a few spots. "
+                "The plan itself has not been built."
+            ),
+        },
+        {
+            "label": "Your role",
+            "text": (
+                "You are a researcher on a team the town has asked to interview the "
+                "people involved in its flood planning. Alex advises the Town Manager and "
+                "Town Council on projects like this one, but she does not make the final "
+                "decisions."
+            ),
+        },
+    ],
+    "goal": "Find out what has happened between the study's recommendations and action, and why.",
+    "guide": {
+        "title": "Alex is ready for you",
+        "intro": (
+            "Alex has agreed to talk and has about five minutes before her next "
+            "meeting. She knows the 2018 study well and will answer what you ask. How "
+            "much you learn depends on how you ask."
+        ),
+        "how_it_works": [
+            {
+                "lead": "It's a voice conversation.",
+                "text": (
+                    "Allow microphone access when your browser asks. Speak naturally; "
+                    "when you pause, Alex will respond."
+                ),
+            },
+            {
+                "lead": "Open as you would with a real stakeholder.",
+                "text": "Say who you are and what you're hoping to learn.",
+            },
+            {
+                "lead": "You have five minutes.",
+                "text": (
+                    "The interview ends automatically at 5:00, and you can end it early "
+                    "at any time."
+                ),
+            },
+            {
+                "lead": "Then you get feedback.",
+                "text": "A short report on your interview appears as soon as it ends.",
+            },
+        ],
+        # Open decision 1: JMD's answer is keep. Set to null to drop the line.
+        "good_to_know": (
+            "There's no single right question. Alex knows more than she'll offer in "
+            "answer to a general one."
+        ),
+        "notice": "Your conversation is transcribed to generate your feedback.",
+    },
+}

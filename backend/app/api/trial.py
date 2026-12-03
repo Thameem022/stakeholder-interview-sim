@@ -25,7 +25,7 @@ from app.auth.ratelimit import client_ip, enforce
 from app.auth.sessions import create_session, load_session_user, set_session_cookie
 from app.config import settings
 from app.db import get_pool
-from app.personas.trial_briefing import TRIAL_BRIEFING
+from app.personas.trial_briefing import TEASER_BRIEFING, TRIAL_BRIEFING
 from app.realtime.trial_guard import trial_interview_seconds, trial_status
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,9 @@ def _payload(user) -> dict:
             "last_name": user["last_name"],
             "is_trial": True,
         },
-        "briefing": TRIAL_BRIEFING,
+        # With the disclosure router on, the trial is the SES teaser and gets
+        # its own briefing and guide; otherwise the original trial briefing.
+        "briefing": TEASER_BRIEFING if settings.disclosure_router_enabled else TRIAL_BRIEFING,
         # The browser's countdown; the same length the server enforces.
         "interview_minutes": trial_interview_seconds() / 60,
     }

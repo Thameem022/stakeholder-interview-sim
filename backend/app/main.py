@@ -34,11 +34,15 @@ from app.db import close_pool, init_pool
 from app.realtime.retrieve import router as realtime_retrieve_router
 from app.realtime.token import router as realtime_token_router
 from app.disclosure_router.api import check_teaser_ready
+from app.evaluation.technique_library import load_library as load_technique_library
 from app.disclosure_router.api import router as disclosure_router_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Every report's techniques render from this file; a missing or broken
+    # library fails here, at startup, not in the middle of scoring.
+    load_technique_library()
     if settings.disclosure_router_enabled:
         # The routed teaser must be scorable with its own key; refuse to start otherwise.
         check_teaser_ready()

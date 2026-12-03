@@ -245,7 +245,9 @@ export const getMe = async (): Promise<AuthUser | null> => {
 
 // --- "Try SES" trial ----------------------------------------------------------
 
-export interface TrialBriefing {
+/** The original trial briefing (disclosure router off). */
+export interface LegacyTrialBriefing {
+  variant?: undefined
   persona_id: string
   persona_name: string
   persona_role: string
@@ -256,6 +258,25 @@ export interface TrialBriefing {
   tips: string[]
   avoid: string
 }
+
+/** The SES teaser's briefing and guide (disclosure router on). */
+export interface TeaserBriefing {
+  variant: 'teaser'
+  persona_id: string
+  persona_name: string
+  persona_role: string
+  sections: { label: string; text: string }[]
+  goal: string
+  guide: {
+    title: string
+    intro: string
+    how_it_works: { lead: string; text: string }[]
+    good_to_know: string | null
+    notice: string
+  }
+}
+
+export type TrialBriefing = LegacyTrialBriefing | TeaserBriefing
 
 export interface TrialStart {
   user: AuthUser

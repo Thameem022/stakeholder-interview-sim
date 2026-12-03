@@ -42,6 +42,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function MomentCard({ moment, index, firstName }: { moment: Moment; index: number; firstName: string }) {
   const labels = momentRowLabels(firstName);
+  // A moment with no technique simply has no TRY INSTEAD row.
+  const libraryTechnique = moment.technique_example !== undefined || moment.technique_why_it_works !== undefined;
 
   return (
     <div style={{
@@ -104,27 +106,52 @@ function MomentCard({ moment, index, firstName }: { moment: Moment; index: numbe
           {moment.outcome}
         </Row>
 
-        <Row label={labels.tryInstead}>
-          <div style={{
-            background: T.tealBg,
-            borderLeft: `3px solid ${T.teal}`,
-            borderRadius: '0 8px 8px 0',
-            padding: '0.6rem 0.9rem',
-          }}>
-            <div style={{ fontWeight: 700, color: T.textPrimary, marginBottom: 3 }}>
-              {moment.technique_name}
+        {moment.technique_name && (
+          <Row label={labels.tryInstead}>
+            <div style={{
+              background: T.tealBg,
+              borderLeft: `3px solid ${T.teal}`,
+              borderRadius: '0 8px 8px 0',
+              padding: '0.6rem 0.9rem',
+            }}>
+              {libraryTechnique ? (
+                <>
+                  <span style={{ fontWeight: 700, color: T.textPrimary }}>{moment.technique_name}.</span>{' '}
+                  <span style={{ color: T.textBody }}>{moment.technique_stem}</span>
+                  {moment.technique_example && (
+                    <div style={{ fontFamily: SERIF, fontStyle: 'italic', color: T.textBody, marginTop: 4 }}>
+                      e.g. &ldquo;{moment.technique_example}&rdquo;
+                    </div>
+                  )}
+                </>
+              ) : (
+                // Rows scored before the library: the stem was a sample sentence.
+                <>
+                  <div style={{ fontWeight: 700, color: T.textPrimary, marginBottom: 3 }}>
+                    {moment.technique_name}
+                  </div>
+                  <div style={{ fontFamily: SERIF, fontStyle: 'italic', color: T.textBody }}>
+                    &ldquo;{moment.technique_stem}&rdquo;
+                  </div>
+                </>
+              )}
             </div>
-            <div style={{ fontFamily: SERIF, fontStyle: 'italic', color: T.textBody }}>
-              &ldquo;{moment.technique_stem}&rdquo;
-            </div>
-          </div>
-        </Row>
+          </Row>
+        )}
+
+        {moment.technique_name && moment.technique_why_it_works && (
+          <Row label={labels.whyItWorks}>{moment.technique_why_it_works}</Row>
+        )}
       </div>
     </div>
   );
 }
 
-export default function Moments({ moments, firstName }: { moments: Moment[]; firstName: string }) {
+export default function Moments({
+  moments, firstName, heading = MOMENTS_HEADING,
+}: {
+  moments: Moment[]; firstName: string; heading?: string;
+}) {
   // Three when the transcript supports three. A short interview legitimately
   // yields fewer, and padding it would mean inventing an exchange.
   if (!moments.length) return null;
@@ -134,7 +161,7 @@ export default function Moments({ moments, firstName }: { moments: Moment[]; fir
       <h2 style={{
         color: T.textHeading, fontWeight: 700, fontSize: '1.05rem', margin: '0 0 0.9rem 0',
       }}>
-        {MOMENTS_HEADING}
+        {heading}
       </h2>
       {moments.map((moment, i) => (
         <MomentCard key={i} moment={moment} index={i} firstName={firstName} />

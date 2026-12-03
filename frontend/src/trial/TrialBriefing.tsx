@@ -8,6 +8,8 @@ import { personaMeta } from '../personas'
 import { formatClock, markTrialUsed, saveTrial } from './storage'
 
 const READ_SECONDS = 120
+// The teaser briefing is about 170 words, readable in under a minute.
+const TEASER_READ_SECONDS = 60
 
 /**
  * "Try SES", step 1: a two-minute read before the interview.
@@ -56,16 +58,19 @@ export default function TrialBriefing() {
       })
   }, [loading, isStudent, refresh])
 
+  const readSeconds = trial?.briefing.variant === 'teaser' ? TEASER_READ_SECONDS : READ_SECONDS
+
   useEffect(() => {
     if (!trial) return
+    setRemaining(readSeconds)
     const startedAt = Date.now()
     const id = window.setInterval(() => {
-      const left = READ_SECONDS - (Date.now() - startedAt) / 1000
+      const left = readSeconds - (Date.now() - startedAt) / 1000
       setRemaining(left)
       if (left <= 0) window.clearInterval(id)
     }, 250)
     return () => window.clearInterval(id)
-  }, [trial])
+  }, [trial, readSeconds])
 
   if (isStudent) return <Navigate to="/" replace />
 
@@ -127,42 +132,67 @@ export default function TrialBriefing() {
               </div>
             </div>
 
-            <section className="mt-6">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-soft">
-                The situation
-              </h3>
-              <p className="mt-2 text-[15px] leading-[1.7] text-ink">{b.scenario}</p>
-            </section>
-
-            <section className="mt-6 rounded-lg border-l-[3px] border-brand bg-brand-rose/40 px-4 py-4">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-brand">
-                Your goal · {b.target_label}
-              </h3>
-              <p className="mt-2 text-[15px] leading-[1.7] text-ink">{b.goal}</p>
-            </section>
-
-            <section className="mt-6">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-soft">
-                How to approach it
-              </h3>
-              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.65] text-ink">
-                {b.tips.map((t) => (
-                  <li key={t}>{t}</li>
+            {b.variant === 'teaser' ? (
+              <>
+                {b.sections.map((sec) => (
+                  <section key={sec.label} className="mt-6">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-soft">
+                      {sec.label}
+                    </h3>
+                    <p className="mt-2 text-[15px] leading-[1.7] text-ink">{sec.text}</p>
+                  </section>
                 ))}
-              </ul>
-              <p className="mt-3 text-[14px] leading-[1.6] text-muted">{b.avoid}</p>
-            </section>
 
-            <section className="mt-6 rounded-lg border border-line px-4 py-3 text-[13.5px] leading-[1.6] text-muted">
-              It's a voice interview, so allow microphone access when asked. It ends
-              automatically after <strong className="text-ink">{trial.interview_minutes} minutes</strong>,
-              and you can end it early at any time. Either way you go straight to your
-              score report.
-            </section>
+                {/* A question to investigate, not an answer to extract. */}
+                <section className="mt-6 rounded-lg border-l-[3px] border-brand bg-brand-rose/40 px-4 py-4">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-brand">
+                    Your goal
+                  </h3>
+                  <p className="mt-2 text-[15px] leading-[1.7] text-ink">{b.goal}</p>
+                </section>
+              </>
+            ) : (
+              <>
+                <section className="mt-6">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-soft">
+                    The situation
+                  </h3>
+                  <p className="mt-2 text-[15px] leading-[1.7] text-ink">{b.scenario}</p>
+                </section>
+
+                <section className="mt-6 rounded-lg border-l-[3px] border-brand bg-brand-rose/40 px-4 py-4">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-brand">
+                    Your goal · {b.target_label}
+                  </h3>
+                  <p className="mt-2 text-[15px] leading-[1.7] text-ink">{b.goal}</p>
+                </section>
+
+                <section className="mt-6">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-soft">
+                    How to approach it
+                  </h3>
+                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.65] text-ink">
+                    {b.tips.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-[14px] leading-[1.6] text-muted">{b.avoid}</p>
+                </section>
+
+                <section className="mt-6 rounded-lg border border-line px-4 py-3 text-[13.5px] leading-[1.6] text-muted">
+                  It's a voice interview, so allow microphone access when asked. It ends
+                  automatically after <strong className="text-ink">{trial.interview_minutes} minutes</strong>,
+                  and you can end it early at any time. Either way you go straight to your
+                  score report.
+                </section>
+              </>
+            )}
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
-                onClick={() => navigate('/try/interview')}
+                // The teaser has a guide screen before the call; the original
+                // trial goes straight to the interview.
+                onClick={() => navigate(b.variant === 'teaser' ? '/try/guide' : '/try/interview')}
                 className="h-[46px] rounded-lg bg-brand px-8 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-hover"
               >
                 {done ? 'Continue to interview' : "I'm ready, continue"}

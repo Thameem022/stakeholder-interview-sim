@@ -457,3 +457,39 @@ def test_scoring_a_student_session_keeps_the_full_key(logged_in_client, routing_
     body = client.post(f"/api/eval/iqr?session_id={sid}").json()
     assert sic_calls == [None]
     assert "report_variant" not in body and "scenario_id" not in body
+
+
+# ---------------------------------------------------------------------------
+# Briefing and guide copy
+# ---------------------------------------------------------------------------
+
+
+def _briefing(client) -> dict:
+    client.cookies.clear()
+    body = client.post("/api/trial/start").json()
+    _created.append(body["user"]["id"])
+    return body["briefing"]
+
+
+def test_flag_on_serves_the_teaser_briefing_and_guide(client, routing_on):
+    b = _briefing(client)
+    assert b["variant"] == "teaser"
+    assert b["goal"] == "Find out what has happened between the study's recommendations and action, and why."
+    assert [s["label"] for s in b["sections"]] == ["The situation", "The study", "Your role"]
+    # The old goal named Alex's private view and the techniques; neither is sent.
+    raw = json.dumps(b).lower()
+    assert "threshold" not in raw and "tips" not in b and "target_label" not in b
+    g = b["guide"]
+    assert g["title"] == "Alex is ready for you"
+    assert [i["lead"] for i in g["how_it_works"]] == [
+        "It's a voice conversation.",
+        "Open as you would with a real stakeholder.",
+        "You have five minutes.",
+        "Then you get feedback.",
+    ]
+    assert g["notice"] == "Your conversation is transcribed to generate your feedback."
+
+
+def test_flag_off_keeps_the_original_briefing(client, trial_on):
+    b = _briefing(client)
+    assert "variant" not in b and b["target_label"] == "Threshold Gap" and b["tips"]

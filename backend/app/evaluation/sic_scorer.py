@@ -599,6 +599,17 @@ class SICScorer:
                 for key in ("report_group", "report_description", "opening_move"):
                     if key in item:
                         item_views[-1][key] = item[key]
+                move = item_views[-1].get("opening_move")
+                if isinstance(move, dict) and move.get("library_id"):
+                    # The library's name for the move, shown beside the spec's own
+                    # wording. An id the library no longer has is dropped, not shown.
+                    from app.evaluation.technique_library import technique_label
+                    label = technique_label(move["library_id"])
+                    if label:
+                        item_views[-1]["opening_move"] = {**move, "library_label": label}
+                    else:
+                        logger.warning("teaser key %s names unknown technique %s", item.get("chunk_id"), move["library_id"])
+                        item_views[-1]["opening_move"] = {**move, "library_id": None}
 
             status, pct, skill_label = _compute_status_for_tier(tier_num, item_views)
             # Same earned_mode gate _compute_status_for_tier applies. Counting

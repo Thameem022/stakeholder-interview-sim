@@ -7,7 +7,7 @@
   "schema_version": "2.0",
   "scenario_id": "teaser_study_that_stalled",
   "report_variant": "teaser",
-  "_about": "SES Teaser answer key (JMD spec, 20 Nov 2026: 'What you learned: the teaser answer key'). Replaces Alex's 15-item catalogue for teaser sessions only; the SIC v2 prompt, the earned gate, the Tier 2 gate and the Tier 3 framing gate run unchanged. Each item derives from an existing Alex item (derived_from). Spec field names are mapped to the live key format (items -> sic_catalog, motifs nested under strong_interview_motifs) and the spec's _cue_sources annotations are stripped. Teaser-only fields (report_group, report_description, opening_move, derived_from) are read by the teaser report and ignored by grading.",
+  "_about": "SES Teaser answer key (JMD spec, 20 Nov 2026: 'What you learned: the teaser answer key'). Replaces Alex's 15-item catalogue for teaser sessions only; the SIC v2 prompt, the earned gate, the Tier 2 gate and the Tier 3 framing gate run unchanged. Each item derives from an existing Alex item (derived_from). Spec field names are mapped to the live key format (items -> sic_catalog, motifs nested under strong_interview_motifs) and the spec's _cue_sources annotations are stripped. Teaser-only fields (report_group, report_description, opening_move, derived_from) are read by the teaser report and ignored by grading. opening_move.library_id is the technique library v1.0.0 id proposed for each item (how_not_why, follow_the_hint, ask_the_mechanism, name_the_tension; JMD to confirm); the IQR judge sees these as preferred moves.",
   "omission_policy": {
     "tier_3_not_accessed_is_not_failure": true,
     "valid_interpretations": ["insufficient_framing", "appropriate_non_disclosure"],
@@ -73,7 +73,7 @@
       "opening_move": {
         "move": "Ask how the process works, not why it hasn't happened",
         "example": "What would it take to move a plan like this forward?",
-        "library_id": null
+        "library_id": "how_not_why"
       }
     },
     {
@@ -97,7 +97,7 @@
       "opening_move": {
         "move": "Pick up a passing detail and ask about it",
         "example": "You mentioned a coordination meeting with Public Works. How much of your week goes to that kind of work?",
-        "library_id": null
+        "library_id": "follow_the_hint"
       }
     },
     {
@@ -121,7 +121,7 @@
       "opening_move": {
         "move": "Ask what makes a step easier or harder to approve",
         "example": "What makes a project like this easier or harder to get through the council?",
-        "library_id": null
+        "library_id": "ask_the_mechanism"
       }
     },
     {
@@ -156,7 +156,7 @@
       "opening_move": {
         "move": "Name the tension you're hearing, then ask how she thinks about it",
         "example": "It sounds like building something big isn't only a question of money. How do you think about what a wall like that would signal?",
-        "library_id": null
+        "library_id": "name_the_tension"
       }
     }
   ]

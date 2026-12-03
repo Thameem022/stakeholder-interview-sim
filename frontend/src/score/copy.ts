@@ -135,6 +135,7 @@ export const momentRowLabels = (firstName: string) => ({
     go_further: 'GO FURTHER',
   } as Record<OutcomeKind, string>,
   tryInstead: 'TRY INSTEAD',
+  whyItWorks: 'WHY IT WORKS',
 });
 
 /**
@@ -238,3 +239,15 @@ export const teaserEvidenceLabel = (state: ItemState): string => {
   if (state === 'opened') return 'How you opened it';
   return 'What would have opened it';
 };
+
+// ── How you interviewed: SES teaser variant ────────────────────────────────
+// Static UI text from the SES Teaser spec, "Tab 1: How you interviewed".
+
+export const teaserInterviewed = (firstName: string) => ({
+  explainer: {
+    line1: `Scores how you interviewed ${firstName}: your setup, your questions, your follow-up, your listening.`,
+    line2: "It doesn't score what you learned. That's on the next tab.",
+  },
+  momentsHeading: 'Two moments that mattered',
+  handOff: { body: '', cta: 'See what you learned →' },
+});

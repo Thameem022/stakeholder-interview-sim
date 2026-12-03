@@ -7,6 +7,7 @@ import {
   dimensionSubheads,
   handOff,
   scoreExplainer,
+  teaserInterviewed,
 } from './copy';
 import Moments from './Moments';
 import type { DimensionAssessment, SessionEvaluation } from './types';
@@ -86,9 +87,11 @@ interface Props {
 export default function HowYouInterviewed({ evaluation, firstName, their, onGoToLearned }: Props) {
   const overall = evaluation.overall_score ?? 0;
   const ramp = scoreRamp(overall);
-  const explainer = scoreExplainer(firstName);
+  // The SES teaser keeps this layout and swaps in its own static copy.
+  const teaser = evaluation.report_variant === 'teaser' ? teaserInterviewed(firstName) : null;
+  const explainer = teaser?.explainer ?? scoreExplainer(firstName);
   const subheads = dimensionSubheads(firstName, their);
-  const hand = handOff(firstName);
+  const hand = teaser?.handOff ?? handOff(firstName);
 
   const dimMap = new Map(evaluation.dimensions.map(d => [d.dimension, d]));
   const orderedDims: DimensionAssessment[] = [
@@ -140,7 +143,7 @@ export default function HowYouInterviewed({ evaluation, firstName, their, onGoTo
         </section>
       )}
 
-      <Moments moments={evaluation.moments ?? []} firstName={firstName} />
+      <Moments moments={evaluation.moments ?? []} firstName={firstName} heading={teaser?.momentsHeading} />
 
       {onGoToLearned && (
         <div style={{
@@ -154,11 +157,13 @@ export default function HowYouInterviewed({ evaluation, firstName, their, onGoTo
           padding: '1.1rem 1.4rem',
           marginBottom: '1.25rem',
         }}>
-          <p style={{
-            margin: 0, flex: '1 1 20rem', color: T.textBody, fontSize: '0.92rem', lineHeight: 1.6,
-          }}>
-            {hand.body}
-          </p>
+          {hand.body && (
+            <p style={{
+              margin: 0, flex: '1 1 20rem', color: T.textBody, fontSize: '0.92rem', lineHeight: 1.6,
+            }}>
+              {hand.body}
+            </p>
+          )}
           <button
             type="button"
             onClick={onGoToLearned}

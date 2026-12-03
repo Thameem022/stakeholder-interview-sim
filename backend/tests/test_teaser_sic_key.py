@@ -69,7 +69,7 @@ def test_every_item_has_a_move_and_a_description(key):
         assert i["opening_move"]["move"] and i["opening_move"]["example"]
         assert i["suggested_follow_up"] == i["opening_move"]["example"]
         assert i["report_description"]
-        assert "library_id" in i["opening_move"]  # filled once JMD tags the techniques
+        assert "library_id" in i["opening_move"]  # proposed library ids (JMD to confirm)
 
 
 def test_pronouns_are_she(key):

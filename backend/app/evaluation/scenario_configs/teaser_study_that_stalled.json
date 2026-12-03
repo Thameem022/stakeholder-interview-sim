@@ -1,0 +1,51 @@
+{
+  "_about": "IQR inputs for the SES teaser (JMD spec, 20 Nov 2026: 'How you interviewed: IQR in teaser mode'). The rubric (iqr/<version>/system_prompt.txt) is not edited. Block B: a teaser copy of Alex's rapport anchors with she/her pronouns, content otherwise unchanged. Block C (motifs) comes from the teaser SIC key. Block E: the scenario context below, appended after Block C, verbatim from the spec.",
+  "scenario_id": "teaser_study_that_stalled",
+  "persona_id": "alex_martinez",
+  "max_moments": 2,
+  "strong_interview_techniques": {
+    "_about": "Spec acceptance, script 4: a strong run (overall 8.0 or above) gets 0-1 techniques. Techniques on moves that worked (go_further) are removed first.",
+    "from_score": 8.0,
+    "max_techniques": 1
+  },
+  "iqr_rapport_anchors": {
+    "summary": "Rapport with Alex means careful, process-aware seriousness — recognition that she shapes how decisions get framed but does not make them, and that speaking too bluntly inside her system erodes the trust she needs to function.",
+    "high_score_behaviors": [
+      "Student asks about sequencing, feasibility, and how decisions move through the institution",
+      "Student distinguishes between what Alex can speak to and what is above her role",
+      "Student uses hypothetical or third-party framing to open space for Alex's reflective answers",
+      "Student recognizes when Alex retreats to procedural language and reads it as signal rather than evasion",
+      "Student treats institutional constraint as a real condition, not as an excuse"
+    ],
+    "low_score_behaviors": [
+      "Student treats Alex as the final decision-maker and pushes for commitments",
+      "Student frames questions as 'why hasn't the city done X' rather than 'how does X move through the system'",
+      "Student interrupts procedural answers to demand a 'real' answer",
+      "Student misreads measured tone as indifference"
+    ],
+    "explicit_non_rewards": [
+      "Polite framing that nonetheless treats Alex as evasive",
+      "Surface civility while implicitly accusing the institution"
+    ]
+  },
+  "iqr_scenario_context": [
+    "SCENARIO CONTEXT (teaser):",
+    "- This was a five-minute teaser interview, ended by a timer or by the student.",
+    "- The student's assigned goal: find out what has happened between the 2018",
+    "  Downtown Waterfront Resilience Feasibility Study's recommendations and action,",
+    "  and why.",
+    "- Judge depth by whether the student followed up at the openings Alex offered,",
+    "  not by how many topics were covered. A five-minute transcript usually holds",
+    "  8-12 student turns.",
+    "- If the interview ended at the time limit, do not penalize a missing closing,",
+    "  summary or final check of understanding. Penalize closing early only when the",
+    "  student ended the interview with time left and openings unexplored.",
+    "- Alex's wrap-up near the end (\"I'll need to head out in a minute\") is part of",
+    "  the format, not a reaction to the student.",
+    "- Do not credit or penalize coverage of topics outside the assigned goal.",
+    "- The opening requirement (name, purpose, what you hope to learn) still applies.",
+    "  The student was told to introduce themselves.",
+    "- Return two moments. Return one only if the transcript holds a single",
+    "  consequential exchange."
+  ]
+}

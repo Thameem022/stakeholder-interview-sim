@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
 
 # ---------------------------------------------------------------------------
@@ -154,12 +155,28 @@ class Moment(BaseModel):
             "resolved downstream against the coverage grades."
         ),
     )
-    technique_name: str = Field(
-        ..., description="Short imperative name for the move to try instead."
+    technique_id: Optional[str] = Field(
+        default=None,
+        description=(
+            "Exact id of one technique from the TECHNIQUES list provided in the "
+            "system message, or null when no technique would have done better."
+        ),
     )
-    technique_stem: str = Field(
-        ..., description="One example sentence the student could have said."
+    technique_slots: Dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Values for the slots the chosen technique lists (topic, their_words, "
+            "claim, tension). their_words is copied exactly from the stakeholder. "
+            "{} when technique_id is null."
+        ),
     )
+    # Written by the server from the technique library (technique_library.py),
+    # never by the judge. Empty when the moment has no technique.
+    # Left out of the JSON schema the judge sees, so it is never asked for them.
+    technique_name: SkipJsonSchema[str] = ""
+    technique_stem: SkipJsonSchema[str] = ""
+    technique_example: SkipJsonSchema[Optional[str]] = None
+    technique_why_it_works: SkipJsonSchema[Optional[str]] = None
 
 
 class SessionEvaluation(BaseModel):

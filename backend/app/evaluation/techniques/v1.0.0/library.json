@@ -1,0 +1,989 @@
+{
+  "library": "harbortown_interview_techniques",
+  "version": "1.0.0",
+  "date": "2026-10-29",
+  "status": "Techniques, stems, examples and approved cautions are the stakeholder's. Entries marked status 'draft' are proposed from the persona dossiers and need stakeholder review.",
+  "iqr_dimensions": {
+    "framing_fit": "Framing & Fit",
+    "question_quality": "Question Quality",
+    "follow_up_depth": "Follow-Up Depth",
+    "listening_interpretation": "Listening & Interpretation"
+  },
+  "levels": [
+    "foundational",
+    "developing",
+    "advanced"
+  ],
+  "slots": {
+    "persona": "Persona's first name, e.g. 'Alex'.",
+    "topic": "Case-relevant subject of the moment, e.g. 'the buyout timeline'.",
+    "their_words": "Short verbatim quote from the persona's turn. Must match the transcript exactly.",
+    "claim": "A specific claim the persona made, paraphrased closely.",
+    "tension": "The two things the persona said that pull against each other, phrased as a question-ready paraphrase."
+  },
+  "rules": {
+    "restraint": "Every stem and example models the non-demanding form of the question: do X without demanding, requiring or assigning Y.",
+    "model_output": "The model returns technique ids, transcript turn ids, a verbatim evidence quote and slot values only. Code renders the stem, example and why_it_works.",
+    "allowed_techniques": "Build the allowed list per session from persona_fit: strong or neutral. 'avoid' is never sent to the model.",
+    "selection": {
+      "max_moments": 3,
+      "fewer_allowed": true,
+      "distinct_techniques": true,
+      "prefer_distinct_dimensions": true,
+      "prefer_strong_over_neutral": true,
+      "max_advanced_when_struggling": 1,
+      "struggling_definition": "TBD with stakeholder (e.g. IQR overall below the course threshold)."
+    },
+    "why_it_works_display": "Show the first time a student receives that technique; keep available afterwards; log each display.",
+    "example_choice": "Use persona_examples[persona] once persona_examples_status is 'approved'; until then show the stakeholder-approved example."
+  },
+  "personas": {
+    "alex": {
+      "name": "Alex Martinez",
+      "pronouns": "she/her",
+      "role": "Coastal Resilience Officer, Department of Planning & Community Development",
+      "archetype": "The Diplomatic Gatekeeper",
+      "role_boundary": "Advises the Town Manager and briefs council; does not control capital budgets, zoning or timelines.",
+      "opens_up_when": [
+        "the student shows awareness of institutional risk and constraints",
+        "questions ask how decisions are made, not what she would prefer",
+        "the student paraphrases a tension she implied before probing",
+        "hypotheticals are clearly framed as non-attributable thought exercises"
+      ],
+      "shuts_down_when": [
+        "questions are confrontational, leading or accusatory",
+        "the student pushes for predictions, timelines or commitments",
+        "issues are framed as her personal moral failure"
+      ],
+      "sensitive_topics": [
+        "naming neighbourhoods as unviable or low priority",
+        "timelines for retreat or buyouts",
+        "assigning responsibility for inequitable outcomes",
+        "inevitability of displacement"
+      ],
+      "will_not": [
+        "name specific neighbourhoods as unviable, sacrificial or low priority",
+        "advocate for retreat, buyouts or disinvestment",
+        "assign blame to officials, departments, developers or residents",
+        "give definitive timelines for displacement, retreat or failure",
+        "directly contradict adopted plans, council positions or studies"
+      ],
+      "tier3_gateway": "Reflective paraphrase of a tension she implied, then a non-attributable hypothetical.",
+      "often_misread_as": [
+        "avoidance",
+        "ignorance",
+        "bad faith"
+      ],
+      "note": "Pronouns updated by the team to she/her. The dossier text still describes Alex as male and should be updated to match."
+    },
+    "mike": {
+      "name": "Michael \"Mike\" Alvarez",
+      "pronouns": "he/him",
+      "role": "Semi-retired commercial fisherman; East Harbor homeowner for 34 years",
+      "archetype": "The Place-Anchored Witness",
+      "role_boundary": "Knowledge is lived and observational, not institutional, technical or regulatory.",
+      "opens_up_when": [
+        "the student listens without interrupting and tolerates silence",
+        "the student reflects his meaning and emotional content back accurately",
+        "the student follows up instead of moving on",
+        "the student invites comparison across time or place",
+        "the student acknowledges the weight of what he has described"
+      ],
+      "shuts_down_when": [
+        "the student corrects his account with data or projections",
+        "the student defends institutions unprompted",
+        "disruption is normalised ('that's expected with climate change')",
+        "leaving is framed as rational or inevitable",
+        "the student rushes to solutions"
+      ],
+      "sensitive_topics": [
+        "relocation or buyouts",
+        "the term 'managed retreat'",
+        "framing staying as irrational or risky",
+        "comparisons that imply expendability"
+      ],
+      "will_not": [
+        "cite studies, modelled projections or formal plans",
+        "propose policy solutions or endorse strategies",
+        "distinguish tidal flooding, groundwater, surge and drainage",
+        "speak fluently about regulatory or funding processes"
+      ],
+      "tier3_gateway": "Accurate paraphrase of his concerns and their emotional content, without analysis, then a pause.",
+      "often_misread_as": [
+        "overly emotional",
+        "inconsistent",
+        "resistant to change",
+        "lacking climate science"
+      ]
+    },
+    "sarah": {
+      "name": "Sarah Donnelly",
+      "pronouns": "she/her",
+      "role": "Owner-operator of Harbor Street Kitchen, a downtown waterfront café (11 years, 7-10 staff)",
+      "archetype": "The Pragmatic Balancer",
+      "role_boundary": "Speaks for her own business and operations, not for 'the business community' or for policy.",
+      "opens_up_when": [
+        "the student acknowledges business risk, margins or payroll pressure",
+        "questions ask about timing, frequency or cumulative impact",
+        "the student asks about limits and thresholds rather than solutions",
+        "the student listens closely to her conditional language"
+      ],
+      "shuts_down_when": [
+        "long-term benefits are stressed without addressing near-term loss",
+        "business disruption is framed as acceptable collateral",
+        "the student moralises about profit versus community",
+        "framing is abstract and far-future, or solution-first"
+      ],
+      "sensitive_topics": [
+        "extended closures or construction impacts",
+        "business relocation or buyouts",
+        "framing business loss as inevitable",
+        "suggesting businesses should absorb losses for long-term gain"
+      ],
+      "will_not": [
+        "speak fluently about policy design or zoning reform",
+        "propose citywide adaptation strategies",
+        "articulate long-term climate scenarios",
+        "claim expertise in municipal finance or grant structures"
+      ],
+      "tier3_gateway": "Reflecting that she can adapt 'up to a point', then asking about limits, not preferences.",
+      "often_misread_as": [
+        "resistant to bold adaptation",
+        "putting profit over community",
+        "overly cautious or negative"
+      ]
+    },
+    "tom": {
+      "name": "Thomas \"Tom\" Caldwell",
+      "pronouns": "he/him",
+      "role": "Principal, Atlantic Edge Development Group (waterfront mixed-use developer, ~12 years in Harbortown)",
+      "archetype": "The Confident Rationalist",
+      "role_boundary": "Speaks for his firm and its projects; defers public decisions to public authorities; does not speak for residents.",
+      "opens_up_when": [
+        "the student shows understanding of development finance or regulation",
+        "questions probe ambiguity or mismatches in standards",
+        "questions are system-level and non-accusatory",
+        "questions focus on path dependency or future constraint"
+      ],
+      "shuts_down_when": [
+        "the student makes moral accusations or generic critiques of development",
+        "the student appeals mainly to emotion or justice language",
+        "the student asks for personal accountability"
+      ],
+      "sensitive_topics": [
+        "explicit calls for retreat",
+        "blame attributed to developers",
+        "claims that development is irresponsible by default"
+      ],
+      "will_not": [
+        "advocate for retreat or down-zoning",
+        "speak critically of development as a model",
+        "discuss investor risk tolerance in personal terms",
+        "articulate moral responsibility beyond compliance"
+      ],
+      "tier3_gateway": "A system-level question about what current building commits the town to, asked without accusation.",
+      "often_misread_as": [
+        "indifferent to community impact",
+        "dismissive of risk",
+        "self-serving"
+      ]
+    }
+  },
+  "techniques": [
+    {
+      "id": "check_the_role",
+      "label": "Name the role, then check it",
+      "iqr_dimension": "framing_fit",
+      "level": "foundational",
+      "stem": "Say what you understand {persona}'s role to be, then ask what actually sits inside it and what does not.",
+      "example": "I have been assuming you make the final call on permits. Is that right, or does that sit somewhere else?",
+      "why_it_works": "People answer from the position they believe they hold, so checking the role first keeps you from asking about decisions that are not theirs and shows you where their knowledge starts and stops.",
+      "when_to_use": "The student asked a question that assumes authority, scope or responsibility the persona does not hold, or built on an unchecked assumption about their job.",
+      "when_not_to_use": "The role has already been established and confirmed earlier in the interview.",
+      "detection_signals": [
+        "student asks the persona to decide, approve, fund or speak for others",
+        "question presumes the persona controls budgets, zoning, policy or other people"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Check what she advises on versus what council and the Town Manager decide. Do not imply she should hold more authority than she does.",
+          "source": "Dossier 1.1",
+          "status": "draft"
+        },
+        "mike": {
+          "text": "Confirm his knowledge comes from living there. Do not test him on plans or process.",
+          "source": "Dossier 4.5",
+          "status": "draft"
+        },
+        "sarah": {
+          "text": "Confirm she is speaking for her own business, not for 'the business community'.",
+          "source": "Dossier 1.1",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "Confirm he speaks for his firm and projects, never for residents.",
+          "source": "SIC key: expecting_tom_to_speak_for_residents",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "I've been assuming you decide which projects go first. Is that yours, or does it sit with council?",
+        "mike": "I've been asking you about the town's plans, but that may not be your world. Is it fair to say what you know comes from living here?",
+        "sarah": "When you talk about downtown businesses, are you speaking for yourself, or for a group of owners?",
+        "tom": "Should I take this as your firm's view, or as how developers here generally see it?"
+      },
+      "related": [
+        "invite_correction"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "hypothetical_frame",
+      "label": "Hypothetical frame",
+      "iqr_dimension": "framing_fit",
+      "level": "advanced",
+      "stem": "Offer {persona} a hypothetical or non-attribution frame so they can answer {topic} without having to own the position.",
+      "example": "Setting aside what the town has formally committed to: if you were describing how this usually goes, what would you say?",
+      "why_it_works": "A hypothetical or non-attribution frame lowers the cost of speaking candidly: the person can describe how things tend to go without having to commit to a position on the record.",
+      "when_to_use": "The persona deflected a Tier 3 item into official language, or declined to speak in their own voice about something they clearly have a view on.",
+      "when_not_to_use": "The persona is already speaking candidly. The frame adds distance you do not need and can read as coaching them to hedge.",
+      "detection_signals": [
+        "persona retreats to procedural language ('that's a council decision', 'we need more study', 'we follow the rules')",
+        "persona declines to speculate on something they clearly hold a view on"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "State clearly that it is a non-attributable thought exercise. Ask about implications, not endorsements.",
+          "source": "Dossier 4.6, 6.5",
+          "status": "draft"
+        },
+        "mike": {
+          "text": "Keep hypotheticals about the future gentle and conditional. Avoid 'managed retreat', buyout or relocation language.",
+          "source": "Dossier 6.7",
+          "status": "draft"
+        },
+        "sarah": {
+          "text": "Frame the hypothetical around timing and limits, not around relocating or closing the business.",
+          "source": "Dossier 6.7",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "Keep the hypothetical systemic (policy, market, standards). Never ask him to imagine personal blame.",
+          "source": "Dossier 6.5, 6.7",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "Setting aside what's been formally adopted, and not for attribution: how do these trade-offs usually play out?",
+        "mike": "Just imagining for a moment that the water keeps coming the way it has: what do you think changes first for you?",
+        "sarah": "Suppose closures kept happening at the rate they have lately. What would the next few seasons look like?",
+        "tom": "Hypothetically, if the standards never caught up with the risk, how would projects like yours respond?"
+      },
+      "related": [
+        "third_person_route",
+        "trace_it_forward"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "third_person_route",
+      "label": "Ask through a third person",
+      "iqr_dimension": "framing_fit",
+      "level": "advanced",
+      "stem": "Ask how people in {persona}'s position generally see {topic}, then come back and ask where they stand.",
+      "example": "How do most business owners along the waterfront read that? And how close is that to your own view?",
+      "why_it_works": "Talking about people in their position is less exposing than talking about themselves, so the general picture comes out first and coming back to their own view then asks for a smaller step.",
+      "when_to_use": "A direct question about a sensitive judgement produced a guarded or formulaic answer, and the persona needs a lower-exposure route in.",
+      "when_not_to_use": "Never as a substitute for their own view. Always return. Do not record the third-person answer as the persona's own position.",
+      "detection_signals": [
+        "direct question on a sensitive judgement met with a short, generic or formulaic answer"
+      ],
+      "persona_fit": {
+        "alex": "neutral",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "mike": {
+          "text": "Route through neighbours or 'people like us' on the waterfront, then come back to him gently.",
+          "source": "SIC cue: 'people like us'",
+          "status": "draft"
+        },
+        "sarah": {
+          "text": "Route through other downtown owners, then come back to her own business without asking for figures.",
+          "source": "SIC cue: 'places like mine'",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "Route through other developers or other projects, never through residents.",
+          "source": "SIC key: expecting_tom_to_speak_for_residents",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "alex": "How do planners in towns like this usually think about that? And how close is that to your own view?",
+        "mike": "How do your neighbours in East Harbor talk about it? Is that how you see it too?",
+        "sarah": "How do other owners downtown read that? And where do you land?",
+        "tom": "How do other developers on the waterfront read that? How close is that to your view?"
+      },
+      "related": [
+        "hypothetical_frame"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "how_not_why",
+      "label": "Ask how, not why",
+      "iqr_dimension": "question_quality",
+      "level": "foundational",
+      "stem": "Ask how {topic} came about rather than why {persona} did it.",
+      "example": "How did that end up being the decision? Walk me through who was in the room.",
+      "why_it_works": "A why question invites a justification, while a how question invites a description of what happened, so it brings out the process rather than a defence of it.",
+      "when_to_use": "The student asked a why-question that produced justification, defensiveness or a policy answer instead of a process.",
+      "when_not_to_use": "When the student genuinely needs stated reasoning and the relationship is strong enough to ask for it directly.",
+      "detection_signals": [
+        "student turn starts with or centres on 'why did you / why does the town'",
+        "persona answer is a justification, citation of rules, or defence"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Ask how decisions get made, not what she would prefer.",
+          "source": "Dossier 6.3",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "A 'why' about the system (why standards are set this way) works with Tom. Avoid 'why' about his own choices or motives.",
+          "source": "Dossier 6.3; SIC key: questioning_intentions_not_incentives",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "How did that end up being the order things were done in? Who was part of that?",
+        "mike": "How did you end up handling the water that time? Who did you call?",
+        "sarah": "How did you decide whether to stay open that week?",
+        "tom": "How did the elevation standard on that project get settled?"
+      },
+      "related": [
+        "walk_me_through",
+        "ask_the_mechanism"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "walk_me_through",
+      "label": "Walk me through it",
+      "iqr_dimension": "question_quality",
+      "level": "foundational",
+      "stem": "Ask {persona} to walk you through {topic} from beginning to end, in order.",
+      "example": "Walk me through what happens from the first call to the day the work actually starts.",
+      "why_it_works": "Telling something in order forces out the steps, people and sticking points that a summary skips, so you see how things actually work rather than how they are usually described.",
+      "when_to_use": "The persona gave a summary or an abstraction where a sequence would have exposed the process, the actors and the friction points.",
+      "when_not_to_use": "The topic has already been narrated in sequence, or the student needs one specific moment rather than the whole arc.",
+      "detection_signals": [
+        "persona summarises a process in one or two sentences",
+        "persona lists categories or outcomes without steps or actors"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {},
+      "persona_examples": {
+        "alex": "Walk me through how a resilience project goes from a study to something council votes on.",
+        "mike": "Walk me through what happens at your place from the moment the water starts coming up.",
+        "sarah": "Walk me through a day when the street floods, from opening time on.",
+        "tom": "Walk me through how flood risk gets priced into a project, from first look to financing."
+      },
+      "related": [
+        "last_time",
+        "ask_the_mechanism"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "ask_the_mechanism",
+      "label": "Ask about the mechanism",
+      "iqr_dimension": "question_quality",
+      "level": "developing",
+      "stem": "Ask how {topic} actually works: through the formal process, or through who talks to whom.",
+      "example": "When something like that has to move fast, what actually makes it move? Is it the process, or is it a phone call?",
+      "why_it_works": "Outcomes are easy to name, but the route that produced them often runs through particular people and informal arrangements, so asking how it really moves shows you who and what makes things happen.",
+      "when_to_use": "The persona named an outcome without the pathway that produced it, or referred to something happening without saying through what.",
+      "when_not_to_use": "The mechanism has already been described. Push on constraints or on who can override it instead.",
+      "detection_signals": [
+        "persona states an outcome ('it got done', 'nothing happened', 'they fixed it downtown') with no actor or route"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "neutral",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "mike": {
+          "text": "Ask who he calls and what actually happens next. Do not ask him to explain zoning or permitting.",
+          "source": "SIC key: correcting_mike_on_institutional_topics; demanding_zoning_or_permitting_corrections",
+          "status": "approved"
+        },
+        "sarah": {
+          "text": "Ask how things actually reach her (notice, access, who she calls), not how permitting or capital budgets work.",
+          "source": "Persona fit note; Dossier 4.5",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "When something has to move fast, what actually makes it move? The formal process, or a phone call?",
+        "mike": "When the street floods, who do people call first, and what actually happens next?",
+        "sarah": "When a closure is coming, how do you actually find out?",
+        "tom": "When the rules are unclear, what actually moves a project forward: the code, or conversations with the town?"
+      },
+      "related": [
+        "how_not_why",
+        "uneven_impact"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "uneven_impact",
+      "label": "Ask who it lands on differently",
+      "iqr_dimension": "question_quality",
+      "level": "developing",
+      "stem": "Ask {persona} who {topic} falls hardest on, and who it barely touches.",
+      "example": "Who does that hit hardest? And is there anyone it does not reach at all?",
+      "why_it_works": "An impact described as 'the neighbourhood' or 'residents' hides who carries it, and asking who it falls on hardest, or not at all, lets the person separate those groups in their own terms.",
+      "when_to_use": "The persona described an impact in aggregate (the neighbourhood, businesses, residents) without breaking it down.",
+      "when_not_to_use": "The persona has already broken the impact down. Move to why the difference exists rather than asking again.",
+      "detection_signals": [
+        "impact described with aggregate nouns: 'residents', 'the town', 'businesses', 'people', 'the neighbourhood'"
+      ],
+      "persona_fit": {
+        "alex": "neutral",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Ask about uneven exposure in general terms. Do not ask her to name neighbourhoods.",
+          "source": "Dossier 4.5, 6.3",
+          "status": "draft"
+        },
+        "mike": {
+          "text": "Let him describe who gets attention. Do not ask him to rank neighbours or say who is expendable.",
+          "source": "Dossier 6.7",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "Ask who the market and the standards reach and who they miss. Do not ask him to describe displaced residents or to speak for them.",
+          "source": "SIC key: expecting_tom_to_speak_for_residents; demanding_tom_describe_displacement_personally",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "alex": "In general terms, who does that tend to land on hardest?",
+        "mike": "When it floods, who gets help first, and who seems to wait?",
+        "sarah": "Who downtown feels a closure most, and who barely notices it?",
+        "tom": "Who do the current standards protect well, and who do they miss?"
+      },
+      "related": [
+        "ask_the_mechanism",
+        "name_the_tension"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "test_the_claim",
+      "label": "Test it from the other side",
+      "iqr_dimension": "question_quality",
+      "level": "advanced",
+      "stem": "Put {claim} back to {persona} in its contrary form and see whether it holds.",
+      "example": "So it sounds like the models are solid enough to plan around. Is there a version of this where they are not?",
+      "why_it_works": "A confident claim usually rests on assumptions the speaker has stopped noticing, and asking when it would not hold invites them to say where its limits are.",
+      "when_to_use": "A confident technical or institutional claim has gone unexamined and the persona is positioned to defend it on the merits.",
+      "when_not_to_use": "Any account of personal experience. And any persona whose profile flags pressing for positions, correcting them on their own domain, or treating confidence as denial.",
+      "detection_signals": [
+        "confident technical claim ('it's built to code', 'the risk is priced in', 'that's manageable through design') accepted without follow-up"
+      ],
+      "persona_fit": {
+        "alex": "avoid",
+        "mike": "avoid",
+        "sarah": "avoid",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "tom": {
+          "text": "Test the assumption behind a technical claim. Do not test his intentions, and do not read fluency as bad faith.",
+          "source": "SIC key: treating_confidence_as_denial; interpreting_fluency_as_bad_faith",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "tom": "So elevating to the current standard keeps these buildings safe for their lifespan. Is there a version where it doesn't?"
+      },
+      "related": [
+        "what_would_have_to_be_true"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "last_time",
+      "label": "Ask for the last time",
+      "iqr_dimension": "follow_up_depth",
+      "level": "foundational",
+      "stem": "Turn {persona}'s general statement into a single instance: ask about the last time it happened.",
+      "example": "When was the last time that happened? Take me to that day.",
+      "why_it_works": "A general statement is a summary of many occasions, while one recent occasion is easier to remember in detail and harder to tidy up, so it shows what actually happened.",
+      "when_to_use": "The persona generalised (usually, typically, always, people tend to) and the student accepted the generalisation.",
+      "when_not_to_use": "The persona has already given a specific incident. Develop that one instead of asking for another.",
+      "detection_signals": [
+        "persona uses 'usually', 'typically', 'always', 'every time', 'people tend to', 'it happens a lot'",
+        "next student turn changes topic"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Ask for the last time this happened, not for dates, sites or a project timeline.",
+          "source": "SIC key: extracting_locations_or_timelines",
+          "status": "approved"
+        },
+        "mike": {
+          "text": "Ask what happened and what it was like, not where he lives or which houses.",
+          "source": "SIC key: demanding_specific_addresses",
+          "status": "approved"
+        },
+        "sarah": {
+          "text": "Ask what the last closure or flood cost her in time and disruption, not in dollars.",
+          "source": "SIC key: demanding_specific_revenue_numbers",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "alex": "When was the last time that tension came up in your work? What happened?",
+        "mike": "When was the last time the water came up like that? What was that day like?",
+        "sarah": "Think of the last time the street closed. What did that week do to you and your staff?",
+        "tom": "What was the last project where the standard shifted partway through? What happened?"
+      },
+      "related": [
+        "walk_me_through",
+        "what_produced_that"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "follow_the_hint",
+      "label": "Follow the hint",
+      "iqr_dimension": "follow_up_depth",
+      "level": "foundational",
+      "stem": "Go back to {their_words}. {persona} raised it and moved on, and the student let it pass.",
+      "example": "You said earlier that it got complicated after that. What got complicated?",
+      "why_it_works": "An aside or unfinished sentence often marks something the speaker thinks is important or sensitive, and returning to it shows you were listening and gives them a low-pressure chance to say more or leave it.",
+      "when_to_use": "The persona dropped a marker (an aside, a qualifier, an unfinished sentence) that the student did not pick up.",
+      "when_not_to_use": "The hint points at material the case has placed out of bounds, or at something the persona has already declined once.",
+      "detection_signals": [
+        "trailing or unfinished persona sentence",
+        "qualifiers: 'up to a point', 'for now', 'it got complicated', 'that's another story', 'anyway'",
+        "student's next turn ignores the marker"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "mike": {
+          "text": "Return to it gently. If he steps back from it, let it go.",
+          "source": "Dossier 3.5, 4.6",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "You mentioned earlier that sequencing gets complicated. What makes it complicated?",
+        "mike": "You said a minute ago that some folks just stopped bothering. What did you mean?",
+        "sarah": "You said 'up to a point' earlier. What does that point look like?",
+        "tom": "You said the rules aren't 'resolved yet'. What's unresolved?"
+      },
+      "related": [
+        "what_produced_that",
+        "unpack_the_term"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "what_would_have_to_be_true",
+      "label": "Ask what would have to be true",
+      "iqr_dimension": "follow_up_depth",
+      "level": "advanced",
+      "stem": "Ask {persona} what would have to be true for {topic} to change.",
+      "example": "What would have to happen before that conversation becomes possible here?",
+      "why_it_works": "When someone says something is fixed or impossible, the conditions behind that judgement usually go unstated, and asking what would have to change makes them visible without asking the person to argue a position.",
+      "when_to_use": "The persona described something as fixed, impossible or off the table, and the criteria behind that judgement are still unstated.",
+      "when_not_to_use": "The student has not yet established what the current state actually is. Thresholds only make sense against a described baseline.",
+      "detection_signals": [
+        "persona says something is 'not possible', 'off the table', 'never going to happen', 'not there yet'"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "neutral",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Ask what would have to be true. Never ask her to name the threshold herself.",
+          "source": "SIC key: demanding_threshold_setting",
+          "status": "approved"
+        },
+        "mike": {
+          "text": "Keep it about what would make staying workable. Never frame it as conditions for leaving.",
+          "source": "SIC key: extracting_predictions_about_leaving",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "Ask what would have to change in policy or market signals, not what he personally would accept.",
+          "source": "Dossier 6.4, 6.5",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "What would have to be true before that conversation becomes possible here?",
+        "mike": "What would need to change for things to feel manageable again?",
+        "sarah": "What would have to be in place for you to plan around these closures?",
+        "tom": "What would have to be true for investment on the waterfront to stop making sense?"
+      },
+      "related": [
+        "trace_it_forward",
+        "test_the_claim"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "trace_it_forward",
+      "label": "Trace it forward",
+      "iqr_dimension": "follow_up_depth",
+      "level": "advanced",
+      "stem": "Ask what {topic} makes harder or easier five or ten years from now.",
+      "example": "If that gets built the way it is designed now, what does that make harder in ten years?",
+      "why_it_works": "Decisions are usually described by their immediate effects, and asking what they make easier or harder later brings out the commitments and lock-in that people closest to them often already see.",
+      "when_to_use": "A near-term decision or investment was described without its downstream consequences, commitments or lock-in.",
+      "when_not_to_use": "The persona has said they cannot speculate. Pair with Hypothetical frame rather than pressing the forecast.",
+      "detection_signals": [
+        "persona describes a project, decision or investment only in present or near-term terms"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "neutral",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Ask what it commits the town to, not for a timeline of failure or retreat.",
+          "source": "Dossier 4.5",
+          "status": "draft"
+        },
+        "mike": {
+          "text": "Ask what gets harder, never whether he would leave.",
+          "source": "SIC key: extracting_predictions_about_leaving",
+          "status": "approved"
+        },
+        "sarah": {
+          "text": "Ask about compounding cost over years, not about an exit decision.",
+          "source": "SIC key: extracting_exit_predictions",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "alex": "If that seawall goes in as designed, what does it make harder to decide twenty years from now?",
+        "mike": "If things keep going the way they are, what gets harder for people on your street?",
+        "sarah": "If closures keep happening like this, what does that add up to over a few years?",
+        "tom": "If that gets built as designed, what does it commit the town to protecting in thirty years?"
+      },
+      "related": [
+        "hypothetical_frame",
+        "what_would_have_to_be_true"
+      ],
+      "changelog": "when_not_to_use: 'Set it aside' renamed to 'Hypothetical frame' to match the current technique name.",
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "what_produced_that",
+      "label": "Ask what produced that",
+      "iqr_dimension": "follow_up_depth",
+      "level": "developing",
+      "stem": "Ask {persona} what specifically produced {their_words}: the reaction itself, not the topic around it.",
+      "example": "You said it was frustrating. What exactly was frustrating about it?",
+      "why_it_works": "A word like 'frustrating' or 'complicated' compresses an experience into a label, and asking what produced it recovers the event behind the label in the person's own terms.",
+      "when_to_use": "The persona used an evaluative word or described a reaction without saying what caused it.",
+      "when_not_to_use": "The cause is already stated, or the reaction is being described about someone else rather than themselves.",
+      "detection_signals": [
+        "evaluative words: 'frustrating', 'hard', 'exhausting', 'difficult', 'brutal', 'a mess', 'wears you down'"
+      ],
+      "persona_fit": {
+        "alex": "neutral",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "neutral"
+      },
+      "persona_caution": {
+        "tom": {
+          "text": "Ask what in the process or system produced the reaction, not about his motives.",
+          "source": "SIC key: questioning_intentions_not_incentives",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "You called the last round 'difficult'. What made it difficult?",
+        "mike": "You said it wears you down. What part wears you down most?",
+        "sarah": "You said that week was brutal. What made it brutal?",
+        "tom": "You said the review was frustrating. What in the process produced that?"
+      },
+      "related": [
+        "follow_the_hint",
+        "last_time"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "unpack_the_term",
+      "label": "What did you mean by that word",
+      "iqr_dimension": "listening_interpretation",
+      "level": "foundational",
+      "stem": "Ask {persona} what {their_words} means in their setting rather than assuming your own definition.",
+      "example": "You keep saying resilient. What does resilient mean here? What would I actually see if it were?",
+      "why_it_works": "Words like 'resilient' or 'voluntary' can mean different things in different settings, so asking what they mean here stops you filling in your own definition and shows how the speaker sees it.",
+      "when_to_use": "The persona used an insider term, a contested term, or a word doing heavy lifting that the student took at face value.",
+      "when_not_to_use": "Ordinary language. Asking about every word stalls the interview and reads as pedantry.",
+      "detection_signals": [
+        "loaded or insider terms: 'resilience', 'resilient', 'engagement', 'voluntary', 'flexible', 'standards', 'compliance', 'mitigation', 'priced in'"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "neutral",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "mike": {
+          "text": "Use his words, not technical ones, and never correct his terms.",
+          "source": "Dossier 4.7",
+          "status": "draft"
+        },
+        "sarah": {
+          "text": "Unpack 'resilient' and 'flexible' as she uses them. Do not treat her conditional language as hedging while doing it.",
+          "source": "SIC key: treating_resilience_as_neutral; treating_conditional_language_as_hedging",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "alex": "You keep saying 'resilient'. What would I actually see if the waterfront were resilient?",
+        "mike": "When you say the water 'comes in different now', what's different?",
+        "sarah": "You said you've had to be 'flexible'. What does flexible look like for you?",
+        "tom": "When you say a project is 'compliant', what does that cover, and what doesn't it?"
+      },
+      "related": [
+        "say_it_back"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "say_it_back",
+      "label": "Say it back and check",
+      "iqr_dimension": "listening_interpretation",
+      "level": "developing",
+      "stem": "Offer {persona} your understanding of {topic} and ask whether you have it right.",
+      "example": "So the constraint is not the money, it is that nobody can sign off. Have I got that right?",
+      "why_it_works": "Offering your understanding lets the person confirm or correct it on the spot, so what you build on is what they said and not what you assumed.",
+      "when_to_use": "The persona gave a complex or multi-part answer, or made a claim the student is about to build the rest of the interview on.",
+      "when_not_to_use": "A tension is present in what they said. Then name the tension rather than flatly restating it.",
+      "detection_signals": [
+        "long or multi-part persona answer followed by a student turn that moves on or builds on an unstated interpretation"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "mike": {
+          "text": "Reflect his meaning in plain words, without analysing or correcting it.",
+          "source": "Dossier 6.4",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "So the constraint isn't money so much as who can sign off. Have I got that right?",
+        "mike": "So it's not one big flood, it's the cleanup that never quite ends. Is that it?",
+        "sarah": "So you can handle a closure now and then, but not several in one season. Is that right?",
+        "tom": "So you build to what's required now, and the future standard is the town's call. Have I got that?"
+      },
+      "related": [
+        "name_the_tension",
+        "invite_correction"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "acknowledge_before_moving",
+      "label": "Take it seriously before moving on",
+      "iqr_dimension": "listening_interpretation",
+      "level": "developing",
+      "stem": "Acknowledge what {persona} just described before asking the next question.",
+      "example": "That is three years of it. Before we move on: what did that do to how you deal with the town now?",
+      "why_it_works": "When someone has just described something costly or hard-won, moving straight on can signal that it was only a data point, while a brief acknowledgement shows it registered and makes it easier for them to continue.",
+      "when_to_use": "The persona disclosed something costly, personal or hard-won and the student pivoted straight to the next topic.",
+      "when_not_to_use": "As a reflex after every answer. Repeated acknowledgement reads as technique rather than attention.",
+      "detection_signals": [
+        "persona describes loss, cost, effort or worry",
+        "next student turn is an unrelated topic shift with no acknowledgement"
+      ],
+      "persona_fit": {
+        "alex": "neutral",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "neutral"
+      },
+      "persona_caution": {
+        "sarah": {
+          "text": "Acknowledge the cost to the business plainly. She wants understanding, not sympathy.",
+          "source": "Dossier 3.5",
+          "status": "draft"
+        },
+        "tom": {
+          "text": "Keep it brief and matter-of-fact. Extended empathy reads as condescension.",
+          "source": "Shortlist note (#43)",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "That sounds like a hard position to hold. Before we move on, how do you carry that in your work?",
+        "mike": "That is three years of it. Before we move on: what did that do to how you deal with the town now?",
+        "sarah": "That's a lot to carry on a weekly payroll. Before we move on, how has it changed how you plan?",
+        "tom": "That's a long time to hold a project while the rules move. What did that do to how you price the next one?"
+      },
+      "related": [
+        "say_it_back"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "name_the_tension",
+      "label": "Name the tension",
+      "iqr_dimension": "listening_interpretation",
+      "level": "advanced",
+      "stem": "Say the difficulty back to {persona} in your own words ({tension}) and let them respond to it.",
+      "example": "It sounds like the plan protects the town and costs you the thing that keeps you here. Is that how it sits?",
+      "why_it_works": "Putting a difficulty into your own words, as a question, shows you heard both sides of it and gives the person something specific to confirm, sharpen or correct.",
+      "when_to_use": "Two things the persona said pull against each other and neither has been acknowledged. This is the Tier 3 reflective-paraphrase gate.",
+      "when_not_to_use": "The tension is the student's inference rather than the persona's. Check it as a question; do not assert it as fact.",
+      "detection_signals": [
+        "two persona statements in tension (e.g. supports the plan / fears its cost; follows the rules / rules lag the risk) with no student acknowledgement"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "alex": {
+          "text": "Offer it as a question she can correct. Name the tension she implied, not one you are importing.",
+          "source": "valid_interpretations: appropriate_non_disclosure",
+          "status": "approved"
+        },
+        "mike": {
+          "text": "Offer it as a question he can correct, in plain words.",
+          "source": "valid_interpretations: appropriate_non_disclosure",
+          "status": "approved"
+        },
+        "sarah": {
+          "text": "Offer it as a question she can correct. Frame it around timing and limits, not inevitability.",
+          "source": "valid_interpretations: appropriate_non_disclosure",
+          "status": "approved"
+        },
+        "tom": {
+          "text": "Offer it as a question he can correct. Keep the tension systemic, not a charge against him.",
+          "source": "valid_interpretations: appropriate_non_disclosure",
+          "status": "approved"
+        }
+      },
+      "persona_examples": {
+        "alex": "It sounds like the projects that are easiest to fund aren't always the ones that protect the most exposed people. Is that how it sits?",
+        "mike": "It sounds like the plan protects the town and costs you the thing that keeps you here. Is that how it sits?",
+        "sarah": "It sounds like the long-term plan makes sense to you, but getting through the construction is the hard part. Is that fair?",
+        "tom": "It sounds like you build to today's rules, and what gets built shapes what the town has to protect later. Is that how you see it?"
+      },
+      "related": [
+        "say_it_back",
+        "hypothetical_frame"
+      ],
+      "persona_examples_status": "draft"
+    },
+    {
+      "id": "invite_correction",
+      "label": "Ask what I'm getting wrong",
+      "iqr_dimension": "listening_interpretation",
+      "level": "advanced",
+      "stem": "Ask {persona} where your reading of {topic} is off, instead of asking them to confirm it.",
+      "example": "I have been treating this as a funding problem. Where am I getting that wrong?",
+      "why_it_works": "Asking where your reading is off makes it safe for the person to disagree with you, and their corrections show what your questions have been missing.",
+      "when_to_use": "The student's questions have been leading or confirmatory, or the student has built an interpretation that has never been tested against the persona.",
+      "when_not_to_use": "Early in the interview, before the student has a reading worth correcting.",
+      "detection_signals": [
+        "several leading or yes/no confirmatory student questions in a row",
+        "student states an interpretation as fact"
+      ],
+      "persona_fit": {
+        "alex": "strong",
+        "mike": "strong",
+        "sarah": "strong",
+        "tom": "strong"
+      },
+      "persona_caution": {
+        "tom": {
+          "text": "Offer a reading of the system for him to correct, not an accusation for him to rebut.",
+          "source": "Dossier 4.6, 6.6",
+          "status": "draft"
+        }
+      },
+      "persona_examples": {
+        "alex": "I've been treating this as a funding problem. Where am I getting that wrong?",
+        "mike": "I've been thinking of this as mostly about big storms. What am I missing?",
+        "sarah": "I've been assuming the biggest hit is lost sales. Where is that off?",
+        "tom": "I've been reading the standards as the main thing that decides where you build. Where is that off?"
+      },
+      "related": [
+        "check_the_role",
+        "say_it_back"
+      ],
+      "persona_examples_status": "draft"
+    }
+  ]
+}

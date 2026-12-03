@@ -18,6 +18,7 @@ from app.auth.dependencies import (
 )
 from app.db import get_pool
 from app.disclosure_router.api import session_scenario_id
+from app.evaluation.technique_library import LIBRARY_VERSION as TECHNIQUE_LIBRARY_VERSION
 
 logger = logging.getLogger(__name__)
 
@@ -310,6 +311,8 @@ async def eval_iqr(session_id: UUID, user: Annotated[CurrentUser, Depends(requir
             # Which weighting produced overall_score, so a stored row can never
             # claim a formula it was not scored with.
             "iqr_weights_version": IQR_WEIGHTS_VERSION,
+            # Which technique library wrote the "Try instead" text.
+            "technique_library_version": TECHNIQUE_LIBRARY_VERSION,
             # Keeps teaser runs separable from pilot evidence.
             "scenario_id": scenario_id,
         },

@@ -42,8 +42,14 @@ export interface Moment {
   outcome_kind: OutcomeKind;
   out_of_reach_item?: string | null;
   out_of_reach_state?: ItemState;
+  /** Library id; null when this moment has no technique to suggest. */
+  technique_id?: string | null;
+  /** Rendered server-side from the technique library. Empty when no technique. */
   technique_name: string;
   technique_stem: string;
+  /** Absent on rows scored before the library (their stem is a sample sentence). */
+  technique_example?: string | null;
+  technique_why_it_works?: string | null;
 }
 
 export interface IQRMetadata {
@@ -94,7 +100,7 @@ export interface SICItem {
   /** One line: what the item covers. Static, from the key. */
   report_description?: string;
   /** The move that opens it, for a Not opened item. library_id is filled once JMD tags it. */
-  opening_move?: { move: string; example: string; library_id?: string | null };
+  opening_move?: { move: string; example: string; library_id?: string | null; library_label?: string };
 }
 
 export type TierCoverageStatus =

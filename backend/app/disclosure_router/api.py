@@ -81,10 +81,11 @@ def check_teaser_ready() -> None:
     the 15-item catalogue. Also checks the key and the disclosure map name the
     same four items, since the router opens what the key grades.
     """
-    from app.evaluation.sic_key_files import load_scenario_key
+    from app.evaluation.sic_key_files import load_scenario_config, load_scenario_key
 
     persona = load_persona(TEASER)
     key = load_scenario_key(persona.persona_id, persona.scenario_id)
+    load_scenario_config(persona.scenario_id)  # IQR Block B/E and the moment cap
     key_ids = {i["chunk_id"] for i in key["sic_catalog"]}
     map_ids = {i.chunk_id for i in load_map(persona.disclosure_map).items}
     if key_ids != map_ids:

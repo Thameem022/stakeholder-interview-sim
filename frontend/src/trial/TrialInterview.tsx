@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import { evalIqr } from '../api'
 import { useAuth } from '../auth/AuthContext'
@@ -10,6 +10,25 @@ import { formatClock, loadTrial, markTrialUsed } from './storage'
 const PERSONA_ID = 'alex_martinez'
 const PERSONA_NAME = 'Alex Martinez'
 const DEFAULT_MINUTES = 5
+
+type MicState = 'unknown' | 'checking' | 'ok' | 'blocked' | 'missing'
+
+/**
+ * Ask for the microphone before the call is set up. A refusal here costs
+ * nothing, whereas inside connect() it comes after the session is minted and
+ * would use up one of the guest's few attempts.
+ */
+async function checkMicrophone(): Promise<MicState> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream.getTracks().forEach((t) => t.stop())
+    return 'ok'
+  } catch (e: any) {
+    const name = e?.name ?? ''
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'missing'
+    return 'blocked'
+  }
+}
 
 /**
  * "Try SES", step 2: one interview with Alex, capped in time.
@@ -25,14 +44,19 @@ const DEFAULT_MINUTES = 5
  */
 export default function TrialInterview() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { refresh } = useAuth()
   const trial = loadTrial()
+  // The SES teaser (disclosure router on): new goal line, microphone check
+  // and auto-start from the guide. The original trial is unchanged.
+  const teaser = trial?.briefing.variant === 'teaser'
   const limitSeconds = (trial?.interview_minutes ?? DEFAULT_MINUTES) * 60
 
   const [scoring, setScoring] = useState(false)
   const [scoringError, setScoringError] = useState('')
   const [remaining, setRemaining] = useState(limitSeconds)
   const ended = useRef(false)
+  const [mic, setMic] = useState<MicState>('unknown')
 
   const session = useRealtimeSession({
     personaId: PERSONA_ID,
@@ -90,7 +114,30 @@ export default function TrialInterview() {
     return () => window.clearInterval(id)
   }, [live, limitSeconds])
 
+  const startInterview = useCallback(async () => {
+    if (!teaser) {
+      void session.start()
+      return
+    }
+    setMic('checking')
+    const state = await checkMicrophone()
+    setMic(state)
+    if (state === 'ok') void session.start()
+  }, [teaser, session])
+
+  // "Start the interview" on the guide was the click; start the call here once.
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    const wanted = (location.state as { autoStart?: boolean } | null)?.autoStart
+    if (!teaser || !wanted || autoStarted.current || session.status !== 'idle') return
+    autoStarted.current = true
+    // Drop the flag so a page refresh does not start a second call by itself.
+    navigate(location.pathname, { replace: true, state: null })
+    void startInterview()
+  }, [teaser, location, navigate, session.status, startInterview])
+
   const lowTime = live && remaining <= 60
+  const micProblem = teaser && (mic === 'blocked' || mic === 'missing') && session.status === 'idle'
 
   return (
     <div className="min-h-screen bg-white">
@@ -118,9 +165,45 @@ export default function TrialInterview() {
 
         {trial && (
           <p className="mt-3 max-w-[760px] text-[13.5px] leading-[1.6] text-muted">
-            <span className="font-semibold text-brand">Goal · {trial.briefing.target_label}:</span>{' '}
+            <span className="font-semibold text-brand">
+              {trial.briefing.variant === 'teaser' ? 'Your goal:' : `Goal · ${trial.briefing.target_label}:`}
+            </span>{' '}
             {trial.briefing.goal}
           </p>
+        )}
+
+        {micProblem && (
+          <div
+            role="alert"
+            className="mt-5 max-w-[760px] rounded-lg border-l-[3px] border-danger bg-danger-bg px-4 py-4 text-[14px] leading-[1.6] text-ink"
+          >
+            <div className="font-semibold text-danger">
+              {mic === 'missing' ? 'No microphone found' : "Alex can't hear you yet"}
+            </div>
+            {mic === 'missing' ? (
+              <p className="mt-1.5">
+                This is a voice interview, and your browser could not find a microphone.
+                Connect one (or a headset), then press Try again.
+              </p>
+            ) : (
+              <>
+                <p className="mt-1.5">
+                  This is a voice interview, and your browser is blocking the microphone. To allow it:
+                </p>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-5">
+                  <li>Click the icon at the left end of the address bar (a lock or a settings icon).</li>
+                  <li>Set <strong className="font-semibold">Microphone</strong> to <strong className="font-semibold">Allow</strong>.</li>
+                  <li>Press Try again. If your browser asks, choose Allow.</li>
+                </ol>
+              </>
+            )}
+            <button
+              onClick={() => void startInterview()}
+              className="mt-3 h-[40px] rounded-lg bg-brand px-6 text-[12px] font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-hover"
+            >
+              Try again
+            </button>
+          </div>
         )}
 
         <Avatar
@@ -131,9 +214,10 @@ export default function TrialInterview() {
         />
 
         <div className="my-4 flex justify-center gap-3">
-          {session.status === 'idle' && !ended.current && (
+          {session.status === 'idle' && !ended.current && !micProblem && (
             <button
-              onClick={session.start}
+              onClick={() => void startInterview()}
+              disabled={mic === 'checking'}
               className="h-[46px] rounded-lg bg-brand px-8 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-brand-hover"
             >
               Start interview
