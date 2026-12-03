@@ -46,10 +46,68 @@ def trial_interview_seconds() -> int:
 # in check_trial_time runs from their first one.
 _TRIAL_MAX_MINTS = 3
 
+# SES teaser (disclosure router on): a guest gets max_attempts interviews (the
+# first plus the report's Try again), each timed from its own start. An
+# attempt counts once something was said in it; a call that never got going
+# only uses one of the spare mints.
+_TEASER_SPARE_MINTS = 2
+_SPOKE = "jsonb_array_length(coalesce(transcript, '[]'::jsonb)) > 0"
+
+
+def teaser_max_attempts() -> int:
+    return load_persona(_TEASER).max_attempts
+
+
+async def teaser_attempts(conn, user_id: UUID) -> tuple[int, int]:
+    """(attempts used, sessions minted) for a guest in the teaser."""
+    row = await conn.fetchrow(
+        f"""
+        SELECT count(*) FILTER (WHERE {_SPOKE}) AS attempts, count(*) AS mints
+          FROM interview_sessions
+         WHERE user_id = $1
+        """,
+        user_id,
+    )
+    return row["attempts"], row["mints"]
+
+
+def _teaser_exhausted(attempts: int, mints: int) -> bool:
+    limit = teaser_max_attempts()
+    return attempts >= limit or mints >= limit + _TEASER_SPARE_MINTS
+
+
+async def _check_teaser_mint(user: CurrentUser) -> None:
+    """A new attempt gets its own five minutes; the cap is on attempts.
+
+    Also keeps the guest signed in for the new attempt: their login lasts
+    trial_session_minutes from the briefing, which two attempts can outrun.
+    """
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        attempts, mints = await teaser_attempts(conn, user.id)
+        if _teaser_exhausted(attempts, mints):
+            raise auth_error(
+                status.HTTP_409_CONFLICT,
+                "trial_used",
+                "This trial has already been used.",
+            )
+        await conn.execute(
+            """
+            UPDATE auth_sessions
+               SET expires_at = greatest(expires_at, now() + make_interval(mins => $2))
+             WHERE user_id = $1
+            """,
+            user.id,
+            settings.trial_session_minutes,
+        )
+
 
 async def check_trial_mint(user: CurrentUser) -> None:
     """Called before the session row is created."""
     if not user.is_trial:
+        return
+    if settings.disclosure_router_enabled:
+        await _check_teaser_mint(user)
         return
     await check_trial_time(user)
     pool = await get_pool()
@@ -110,6 +168,9 @@ async def trial_status(conn, user_id: UUID) -> tuple[bool, bool]:
     exhausted: this guest can no longer start a call (out of attempts or out of
     time), so resuming it would hand back a dead trial.
     """
+    if settings.disclosure_router_enabled:
+        attempts, mints = await teaser_attempts(conn, user_id)
+        return attempts > 0, _teaser_exhausted(attempts, mints)
     row = await conn.fetchrow(
         """
         SELECT coalesce(bool_or(jsonb_array_length(coalesce(transcript, '[]'::jsonb)) > 0), false)
@@ -134,11 +195,14 @@ async def check_trial_time(user: CurrentUser) -> None:
     """
     if not user.is_trial:
         return
+    # The teaser times each attempt from its own start (the latest session);
+    # otherwise the clock runs from the guest's first interview.
+    anchor = "max" if settings.disclosure_router_enabled else "min"
     pool = await get_pool()
     async with pool.acquire() as conn:
         expired = await conn.fetchval(
-            """
-            SELECT now() > min(started_at) + make_interval(secs => $2::double precision)
+            f"""
+            SELECT now() > {anchor}(started_at) + make_interval(secs => $2::double precision)
               FROM interview_sessions
              WHERE user_id = $1
             """,

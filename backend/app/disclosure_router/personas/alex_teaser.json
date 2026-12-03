@@ -5,29 +5,38 @@
   "scenario_id": "teaser_study_that_stalled",
   "disclosure_map": "alex_teaser",
   "instructions_file": "alex_teaser_instructions.txt",
-  "_openers_note": "The spec opener is the default (SES Teaser spec: 'Alex opens with the Public Works line in 10 of 10 runs'). The others are opt-in via DISCLOSURE_ROUTER_OPENER=random or an opener id.",
+  "_openers_note": "Openers are greetings only, so the start feels like walking into someone's office rather than a script. One is picked at random per session (DISCLOSURE_ROUTER_OPENER can force an id). The planted Public Works cue is not in any opener: small_talk has Alex mention it in passing within about the first 30 seconds. This replaces the spec's fixed opener line, at the team's request (Dec 2026).",
   "openers": [
     {
-      "id": "spec",
-      "text": "Hi, come on in. I've got about five minutes before I head over to a flooding coordination meeting with Public Works, so let's make good use of it. What would you like to know?"
+      "id": "settle_in",
+      "text": "Hi, come on in, grab a seat anywhere. It's been one of those weeks around here. How's your day going so far?"
     },
     {
-      "id": "busy_day",
-      "text": "Hi there, have a seat. I've only got about five minutes, I'm due at a flooding coordination meeting with Public Works right after this. What can I help you with?"
+      "id": "find_us",
+      "text": "Hello, nice to meet you. This building is a bit of a maze, did you find the office alright?"
     },
     {
-      "id": "apologetic",
-      "text": "Hello, thanks for coming by. Sorry, I'm a bit short on time today: I have about five minutes before a flooding coordination meeting with Public Works. What did you want to ask?"
+      "id": "clutter",
+      "text": "Hi there, thanks for coming by. Excuse the piles of paper, I promise there's a system. How are you doing?"
     },
     {
-      "id": "warm",
-      "text": "Hi, good to meet you. So I have about five minutes before I need to get over to a flooding coordination meeting with Public Works, but I'm happy to talk. Where would you like to start?"
+      "id": "weather",
+      "text": "Hey, good to meet you, have a seat. Is it still gray and drizzly out there? How's your week been?"
     }
   ],
-  "default_opener": "spec",
+  "default_opener": "random",
+  "small_talk": {
+    "_about": "First half-minute. Replies before the cue get chat_guidance; the first reply at or after cue_after_seconds (session clock, from the token mint) or by Alex's cue_by_turn-th reply, whichever comes first, gets cue_guidance. In a voice call the first student turn usually arrives after about 12 seconds, so the cue normally lands in Alex's first reply, about 15-25 seconds in, after the greeting exchange.",
+    "chat_guidance": "It's the very start of the conversation. If they are making small talk, chat back warmly and briefly, like a real person settling into a meeting; don't mention your schedule or the study yet. If they have already asked a real question, simply answer it.",
+    "cue_guidance": "In this reply, mention in passing, as part of the conversation rather than as an announcement, that you have about five minutes before you head over to a flooding coordination meeting with Public Works. Use the words \"coordination meeting with Public Works\". Put it where it fits naturally: after you respond to their small talk, or, if they have already asked a real question, answer it first and add the meeting at the end. One short sentence, never an opening line like \"I'll keep this brief\".",
+    "cue_after_seconds": 12,
+    "cue_by_turn": 2
+  },
   "timing": {
     "interview_seconds": 300,
     "wrap_up_at_seconds": 270
   },
+  "_attempts_note": "Spec open decision 2: one retry. The report's Try again starts the second attempt, with a fresh five minutes.",
+  "max_attempts": 2,
   "wrap_up_guidance": "Time is nearly up. In this reply, answer briefly and then start wrapping up naturally, for example: \"I'll need to head out in a minute.\" Do not open any new topic."
 }

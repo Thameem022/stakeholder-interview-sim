@@ -3,7 +3,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ScoreReport, { type SessionEvaluation } from './ScoreReport'
 import { getLatestEvaluation, logout } from './api'
 import { useAuth } from './auth/AuthContext'
-import { clearTrial } from './trial/storage'
+import { clearTrial, saveRetryTip } from './trial/storage'
+import { TeaserAttemptStrip, TeaserClosing, retryTechnique, useTrialProgress } from './score/TeaserAttempts'
 
 type Status = 'idle' | 'loading' | 'loaded' | 'not_found' | 'error'
 
@@ -48,6 +49,10 @@ export default function ScorePage() {
   }, [evaluation, sessionId])
 
   const { user, refresh } = useAuth()
+
+  // SES teaser guests: their attempts, for the comparison and Try again.
+  const teaserGuest = !!user?.is_trial && evaluation?.report_variant === 'teaser'
+  const progress = useTrialProgress(teaserGuest, sessionId)
 
   // A "Try SES" guest has nowhere to go back to: their one interview is done,
   // so closing the report ends the guest session and offers registration.
@@ -108,6 +113,29 @@ export default function ScorePage() {
           </button>
         </div>
       </div>
+    )
+  }
+
+  if (teaserGuest && sessionId && user) {
+    const technique = retryTechnique(evaluation)
+    const tryAgain = () => {
+      if (technique) saveRetryTip({ user_id: user.id, ...technique })
+      navigate('/try/guide')
+    }
+    return (
+      <ScoreReport
+        evaluation={evaluation}
+        onClose={goBack}
+        header={progress && <TeaserAttemptStrip progress={progress} sessionId={sessionId} />}
+        footer={
+          <TeaserClosing
+            progress={progress}
+            sessionId={sessionId}
+            technique={technique}
+            onTryAgain={tryAgain}
+          />
+        }
+      />
     )
   }
 

@@ -12,13 +12,16 @@ existing, so shipping this code changes nothing until it is switched on.
 
 from __future__ import annotations
 
+import json
 import logging
 import secrets
 from datetime import timedelta
+from typing import Annotated, Any
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
+from app.auth.dependencies import CurrentUser, require_user
 from app.auth.errors import auth_error
 from app.auth.passwords import hash_password
 from app.auth.ratelimit import client_ip, enforce
@@ -26,7 +29,12 @@ from app.auth.sessions import create_session, load_session_user, set_session_coo
 from app.config import settings
 from app.db import get_pool
 from app.personas.trial_briefing import TEASER_BRIEFING, TRIAL_BRIEFING
-from app.realtime.trial_guard import trial_interview_seconds, trial_status
+from app.realtime.trial_guard import (
+    teaser_attempts,
+    teaser_max_attempts,
+    trial_interview_seconds,
+    trial_status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +91,16 @@ async def start_trial(request: Request, response: Response) -> dict:
         marker = _parse_uuid(request.cookies.get(TRIAL_MARKER_COOKIE))
         if marker is not None:
             used, exhausted = await trial_status(conn, marker)
+            token = request.cookies.get(settings.auth_cookie_name)
+            current = await load_session_user(conn, token) if token else None
+            same_guest = (
+                current is not None and current["is_trial"] and current["id"] == marker
+            )
+            # The teaser allows a retry, so a guest who has interviewed but has
+            # an attempt left gets their own trial back (e.g. "Back to the
+            # briefing" before the second attempt).
+            if settings.disclosure_router_enabled and same_guest and not exhausted:
+                return _payload(current)
             if used:
                 raise auth_error(
                     status.HTTP_409_CONFLICT,
@@ -91,14 +109,7 @@ async def start_trial(request: Request, response: Response) -> dict:
                 )
             # Same guest still signed in (a page refresh) and still able to
             # start a call: hand back their own trial rather than a new one.
-            token = request.cookies.get(settings.auth_cookie_name)
-            current = await load_session_user(conn, token) if token else None
-            if (
-                not exhausted
-                and current is not None
-                and current["is_trial"]
-                and current["id"] == marker
-            ):
+            if not exhausted and same_guest:
                 return _payload(current)
 
         await enforce(conn, f"trial-start:ip:{ip}", *_TRIAL_IP)
@@ -136,3 +147,62 @@ async def start_trial(request: Request, response: Response) -> dict:
     )
     logger.info("Trial started: user=%s", user["id"])
     return _payload(user)
+
+
+# Item fields the report needs to place an item as Earned / Opened / Not opened
+# (frontend score/types.ts itemState) and to name it.
+_PROGRESS_ITEM_FIELDS = (
+    "chunk_id", "display_label", "type", "elicited", "earned_mode",
+    "credit_mode", "omission_classification",
+)
+
+
+def _attempt_items(evaluation: Any) -> list[dict]:
+    ev = json.loads(evaluation) if isinstance(evaluation, str) else (evaluation or {})
+    items = []
+    for tier in sorted(ev.get("insight_coverage") or [], key=lambda t: t.get("tier", 0)):
+        for item in tier.get("items") or []:
+            items.append({k: item.get(k) for k in _PROGRESS_ITEM_FIELDS})
+    return items
+
+
+@router.get("/trial/progress")
+async def trial_progress(user: Annotated[CurrentUser, Depends(require_user)]) -> dict:
+    """A teaser guest's attempts so far, for the report's comparison and collection.
+
+    One entry per scored attempt (oldest first), each with its items so the
+    browser can place them with the same rule as the report. 404 outside the
+    teaser and for students, like the other trial routes.
+    """
+    if not (settings.trial_enabled and settings.disclosure_router_enabled and user.is_trial):
+        raise auth_error(status.HTTP_404_NOT_FOUND, "not_found", "Not found.")
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        used, _ = await teaser_attempts(conn, user.id)
+        rows = await conn.fetch(
+            """
+            SELECT s.id, s.started_at,
+                   (SELECT e.evaluation FROM session_evaluations e
+                     WHERE e.session_id = s.id ORDER BY e.created_at DESC LIMIT 1) AS evaluation
+              FROM interview_sessions s
+             WHERE s.user_id = $1
+               AND jsonb_array_length(coalesce(s.transcript, '[]'::jsonb)) > 0
+             ORDER BY s.started_at
+            """,
+            user.id,
+        )
+    limit = teaser_max_attempts()
+    return {
+        "max_attempts": limit,
+        "attempts_used": used,
+        "attempts_left": max(0, limit - used),
+        "attempts": [
+            {
+                "session_id": str(r["id"]),
+                "started_at": r["started_at"].isoformat(),
+                "items": _attempt_items(r["evaluation"]),
+            }
+            for r in rows
+            if r["evaluation"] is not None
+        ],
+    }

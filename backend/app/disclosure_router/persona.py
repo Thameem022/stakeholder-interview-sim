@@ -46,20 +46,44 @@ class Opener(BaseModel):
     text: str
 
 
+class SmallTalk(BaseModel):
+    """The first half-minute: small talk, then the planted cue in passing.
+
+    The opener is only a greeting. Before the cue, each reply carries
+    `chat_guidance`; the first reply at or after `cue_after_seconds` (or by
+    `cue_by_turn`, whichever comes first) carries `cue_guidance` instead, which
+    has the persona mention the planted cue as part of the conversation.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    about: Optional[str] = Field(default=None, alias="_about")
+    chat_guidance: str
+    cue_guidance: str
+    cue_after_seconds: float = Field(ge=0)
+    cue_by_turn: int = Field(ge=1)
+
+
 class TeaserPersona(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     about: Optional[str] = Field(default=None, alias="_about")
     openers_note: Optional[str] = Field(default=None, alias="_openers_note")
+    attempts_note: Optional[str] = Field(default=None, alias="_attempts_note")
     version: str
     persona_id: str
     scenario_id: str
     disclosure_map: str
     instructions_file: str
     openers: List[Opener] = Field(min_length=1)
-    # The opener every session uses unless DISCLOSURE_ROUTER_OPENER says otherwise.
+    # The opener every session uses unless DISCLOSURE_ROUTER_OPENER says
+    # otherwise: an opener id, or "random" to rotate through them all.
     default_opener: str
+    small_talk: Optional[SmallTalk] = None
     timing: Timing
+    # Interviews a guest may have: the first plus retries. Each gets the full
+    # interview_seconds (realtime/trial_guard.py).
+    max_attempts: int = Field(default=1, ge=1)
     wrap_up_guidance: str
 
     @model_validator(mode="after")
@@ -76,15 +100,26 @@ class TeaserPersona(BaseModel):
         ids = [o.id for o in self.openers]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate opener id")
-        if self.default_opener not in ids:
+        if self.default_opener not in ids and self.default_opener != RANDOM_OPENER:
             raise ValueError(f"default_opener {self.default_opener!r} is not one of the openers")
-        # Every opener must carry the cues planted "in the opener": the scenario
-        # (and its SIC key) depends on the student being able to pick them up.
-        planted = [c.cue for c in dmap.planted_cues if c.said_in == "opener"]
-        for opener in self.openers:
-            for cue in planted:
-                if cue.lower() not in opener.text.lower():
-                    raise ValueError(f"opener {opener.id!r} is missing the planted cue {cue!r}")
+        # The scenario (and its SIC key) depends on the student being able to
+        # pick the planted cues up, so each must be said somewhere: a cue
+        # "said in the opener" in every opener, a "small_talk" cue in the
+        # small-talk cue guidance (and in no opener, so it is said once).
+        for c in dmap.planted_cues:
+            cue = c.cue.lower()
+            if c.said_in == "opener":
+                for opener in self.openers:
+                    if cue not in opener.text.lower():
+                        raise ValueError(f"opener {opener.id!r} is missing the planted cue {c.cue!r}")
+            elif c.said_in == "small_talk":
+                if self.small_talk is None or cue not in self.small_talk.cue_guidance.lower():
+                    raise ValueError(f"small_talk.cue_guidance must contain the planted cue {c.cue!r}")
+                for opener in self.openers:
+                    if cue in opener.text.lower():
+                        raise ValueError(f"opener {opener.id!r} already says the small-talk cue {c.cue!r}")
+            else:
+                raise ValueError(f"planted cue {c.cue!r} has unknown said_in {c.said_in!r}")
         return self
 
     def opener(self, opener_id: str) -> Opener:
@@ -135,8 +170,7 @@ def choose_opener(
     - Otherwise `opener_id` forces one (tests, scripted transcripts), and `rng`
       picks one at random with that generator.
     - Otherwise DISCLOSURE_ROUTER_OPENER decides; unset means the persona's
-      `default_opener`. The SES teaser spec asks for its exact opener in 10 of
-      10 runs, so that is the default and the variants are opt-in.
+      `default_opener`, which may itself be "random".
     """
     persona = load_persona(name)
     if state.opener_id:
@@ -146,11 +180,11 @@ def choose_opener(
     elif rng is not None:
         chosen = rng.choice(persona.openers)
     else:
-        setting = os.environ.get(OPENER_ENV, "").strip()
+        setting = os.environ.get(OPENER_ENV, "").strip() or persona.default_opener
         if setting == RANDOM_OPENER:
             chosen = random.choice(persona.openers)
         else:
-            chosen = persona.opener(setting or persona.default_opener)
+            chosen = persona.opener(setting)
     return chosen, state.model_copy(update={"opener_id": chosen.id})
 
 
@@ -162,9 +196,36 @@ def opener_guidance(name: str, state: SessionState) -> str:
     return f'{GUIDANCE_PREFIX} Start the interview by saying exactly this, and nothing else: "{text}"'
 
 
-def turn_guidance(name: str, instruction: Instruction, *, wrap_up: bool = False) -> str:
+# What early_phase() asks of this reply.
+CHAT, CUE = "chat", "cue"
+
+
+def early_phase(name: str, state: SessionState, elapsed_seconds: float) -> Tuple[Optional[str], SessionState]:
+    """Small talk first, then the planted cue, once, within the first half-minute.
+
+    `state` is the state after this turn (its `turn` counts this reply).
+    Returns CHAT before the cue is due, CUE for the reply that says it (and
+    marks it said), and None once it has been said or when the persona has no
+    small-talk phase.
+    """
+    st = load_persona(name).small_talk
+    if st is None or state.cue_said:
+        return None, state
+    if elapsed_seconds >= st.cue_after_seconds or state.turn >= st.cue_by_turn:
+        return CUE, state.model_copy(update={"cue_said": True})
+    return CHAT, state
+
+
+def turn_guidance(
+    name: str, instruction: Instruction, *, wrap_up: bool = False, early: Optional[str] = None
+) -> str:
     """The private line injected before the persona's reply to a student turn."""
     text = f"{GUIDANCE_PREFIX} {instruction.text}"
+    st = load_persona(name).small_talk
+    if st is not None and early == CHAT:
+        text += f" {st.chat_guidance}"
+    elif st is not None and early == CUE:
+        text += f" {st.cue_guidance}"
     if wrap_up:
         text += f" {load_persona(name).wrap_up_guidance}"
     return text

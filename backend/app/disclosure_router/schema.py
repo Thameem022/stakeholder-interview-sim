@@ -230,3 +230,6 @@ class SessionState(BaseModel):
     # start of the session and kept for its lifetime, so the opener is stable
     # across reconnects and appears in logs.
     opener_id: Optional[str] = None
+    # Set once the persona has been told to mention the planted small-talk cue
+    # (persona.early_phase), so it is said once and only once.
+    cue_said: bool = False

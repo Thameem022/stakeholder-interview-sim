@@ -284,6 +284,30 @@ export interface TrialStart {
   interview_minutes: number
 }
 
+/** One item as the teaser progress endpoint returns it: enough to place and name it. */
+export interface TrialProgressItem {
+  chunk_id: string
+  display_label?: string | null
+  type?: 'fact' | 'signal'
+  elicited: boolean
+  earned_mode?: string | null
+  credit_mode?: string | null
+  omission_classification?: string | null
+}
+
+/** SES teaser: a guest's scored attempts (oldest first) and what is left. */
+export interface TrialProgress {
+  max_attempts: number
+  attempts_used: number
+  attempts_left: number
+  attempts: { session_id: string; started_at: string; items: TrialProgressItem[] }[]
+}
+
+export const getTrialProgress = async (): Promise<TrialProgress> => {
+  const { data } = await apiClient.get('/api/trial/progress')
+  return data
+}
+
 /** Creates a guest account and signs this browser in as it. */
 export const startTrial = () => authPost<TrialStart>('/api/trial/start', {})
 

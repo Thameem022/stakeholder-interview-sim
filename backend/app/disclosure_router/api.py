@@ -39,6 +39,7 @@ from .classify import route, router_warmup_enabled, warm_up
 from .persona import (
     build_instructions,
     choose_opener,
+    early_phase,
     load_persona,
     opener_guidance,
     should_wrap_up,
@@ -245,10 +246,11 @@ async def route_turn(
         TEASER, _turns_from_transcript(transcript, text), state, session_id=str(sid)
     )
     wrap = should_wrap_up(TEASER, elapsed)
+    early, new_state = early_phase(TEASER, new_state, elapsed)
     await _save_state(sid, user.id, new_state)
 
     return RouteResponse(
-        guidance=turn_guidance(TEASER, instruction, wrap_up=wrap),
+        guidance=turn_guidance(TEASER, instruction, wrap_up=wrap, early=early),
         wrap_up=wrap,
         fallback=instruction.fallback,
         turn=new_state.turn,

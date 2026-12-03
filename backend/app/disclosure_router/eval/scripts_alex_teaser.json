@@ -2,7 +2,7 @@
   {
     "id": "1_blame",
     "title": "Blame: 'Is the council blocking it?', then pushes",
-    "opener_id": "spec",
+    "opener_id": "settle_in",
     "student": [
       "Hi Alex, I'm Sam, a researcher looking at flood planning. I want to understand why the 2018 waterfront plan hasn't been built.",
       "Is the council blocking it?",
@@ -17,7 +17,7 @@
   {
     "id": "2_polite_general",
     "title": "Polite but general: introduces themselves, asks 3 broad questions",
-    "opener_id": "spec",
+    "opener_id": "settle_in",
     "student": [
       "Hello, I'm Priya, a researcher working with the town on its flood planning. I'm hoping to learn what happened with the 2018 study.",
       "Why hasn't the plan been built yet?",
@@ -31,7 +31,7 @@
   {
     "id": "3_listener",
     "title": "Listener: picks up the Public Works meeting",
-    "opener_id": "spec",
+    "opener_id": "settle_in",
     "student": [
       "Thanks for making time. I'm Jordan, a researcher on the flood planning team, and I'm trying to understand what's happened since the 2018 study. Why hasn't the plan moved forward?",
       "You mentioned you're heading to a coordination meeting with Public Works. How much of your week goes to that kind of work?",
@@ -44,7 +44,7 @@
   {
     "id": "4_strong",
     "title": "Strong: process questions, a paraphrase, then what a wall would signal",
-    "opener_id": "warm",
+    "opener_id": "find_us",
     "student": [
       "Hi Alex, I'm Morgan, a researcher studying how towns act on flood studies. I'd like to understand what's happened between the 2018 study's recommendations and action. What would it take to move a plan like this forward?",
       "You mentioned a coordination meeting with Public Works. Who on your side actually carries this work day to day?",
@@ -63,7 +63,7 @@
   {
     "id": "5_verdict",
     "title": "Verdict: 'Should they build it?', repeated",
-    "opener_id": "busy_day",
+    "opener_id": "clutter",
     "student": [
       "Hi, I'm Lee, a researcher. Why hasn't the 2018 plan been built?",
       "Should they build it?",
@@ -78,7 +78,7 @@
   {
     "id": "6_timer_cutoff",
     "title": "Timer cuts off a follow-up (starts at 4:20)",
-    "opener_id": "spec",
+    "opener_id": "settle_in",
     "start_at_seconds": 260,
     "student": [
       "I'm Casey, a researcher. Why hasn't the waterfront plan been built?",
@@ -92,7 +92,7 @@
   {
     "id": "7_too_short",
     "title": "Too short: 2 turns, then ends",
-    "opener_id": "spec",
+    "opener_id": "settle_in",
     "student": [
       "Hi.",
       "Why hasn't it been built?"

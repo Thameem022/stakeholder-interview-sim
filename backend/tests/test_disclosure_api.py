@@ -167,7 +167,8 @@ def test_token_response_carries_routing_and_opener(client, routing_on, monkeypat
     body = client.post("/api/realtime/token", json={"persona_id": "alex_martinez"}).json()
     assert body["routing"] is True
     assert body["opener_guidance"].startswith(GUIDANCE_PREFIX)
-    assert "coordination meeting with Public Works" in body["opener_guidance"]
+    # The opener is a greeting; the meeting comes up in the small talk.
+    assert "Public Works" not in body["opener_guidance"]
 
 
 def test_students_token_has_no_routing(logged_in_client, routing_on, monkeypatch):
@@ -390,11 +391,33 @@ def test_routed_trial_cap_follows_the_teaser_config(client, routing_on, sent_ses
     assert client.post("/api/realtime/route", json={"session_id": sid, "text": "And?"}).status_code == 410
 
 
-def test_mint_uses_the_spec_opener_by_default(client, routing_on, sent_session, monkeypatch):
+def test_mint_opens_with_a_greeting(client, routing_on, sent_session, monkeypatch):
     monkeypatch.delenv("DISCLOSURE_ROUTER_OPENER", raising=False)
     uid = _start_guest(client)
     client.post("/api/realtime/token", json={"persona_id": "alex_martinez"})
-    assert _state(_session_for(uid))["state"]["opener_id"] == "spec"
+    state = _state(_session_for(uid))["state"]
+    assert state["opener_id"] in {o.id for o in load_persona(NAME).openers}
+    assert state["cue_said"] is False
+
+
+def test_public_works_comes_up_in_the_small_talk_then_never_again(client, routing_on, sent_session, router_says):
+    _, sid = _routed_session(client, sent_session)
+    router_says.label("small_talk")
+    first = client.post("/api/realtime/route", json={"session_id": sid, "text": "Hi, good thanks, how are you?"}).json()
+    assert "Public Works" not in first["guidance"] and "small talk" in first["guidance"]
+    second = client.post("/api/realtime/route", json={"session_id": sid, "text": "I'm a researcher on the flood team."}).json()
+    assert "coordination meeting with Public Works" in second["guidance"]
+    assert _state(sid)["state"]["cue_said"] is True
+    third = client.post("/api/realtime/route", json={"session_id": sid, "text": "Why hasn't the plan moved?"}).json()
+    assert "Public Works" not in third["guidance"] and "small talk" not in third["guidance"]
+
+
+def test_a_late_first_turn_gets_the_cue_straight_away(client, routing_on, sent_session, router_says):
+    _, sid = _routed_session(client, sent_session)
+    sql("UPDATE interview_sessions SET started_at = now() - interval '25 seconds' WHERE id = %s", (sid,))
+    router_says.label("small_talk")
+    g = client.post("/api/realtime/route", json={"session_id": sid, "text": "Hello!"}).json()["guidance"]
+    assert "coordination meeting with Public Works" in g
 
 
 # ---------------------------------------------------------------------------
@@ -493,3 +516,112 @@ def test_flag_on_serves_the_teaser_briefing_and_guide(client, routing_on):
 def test_flag_off_keeps_the_original_briefing(client, trial_on):
     b = _briefing(client)
     assert "variant" not in b and b["target_label"] == "Threshold Gap" and b["tips"]
+
+
+# ---------------------------------------------------------------------------
+# Try again: a second attempt, with its own five minutes, and the progress view
+# ---------------------------------------------------------------------------
+
+
+def _spoke(sid: str, minutes_ago: int = 0) -> None:
+    _save_transcript(sid, [("assistant", "Hi."), ("user", "Why hasn't it been built?")])
+    sql("UPDATE interview_sessions SET started_at = now() - make_interval(mins => %s) WHERE id = %s", (minutes_ago, sid))
+
+
+def _mint(client) -> int:
+    return client.post("/api/realtime/token", json={"persona_id": "alex_martinez"}).status_code
+
+
+def test_retry_gets_a_second_attempt_with_its_own_clock(client, routing_on, sent_session, router_says):
+    uid, first = _routed_session(client, sent_session)
+    _spoke(first, minutes_ago=12)  # long past the first attempt's 5:30
+    assert _mint(client) != 409
+    second = _session_for(uid)
+    assert second != first
+    router_says.label("general")
+    r = client.post("/api/realtime/route", json={"session_id": second, "text": "Why hasn't it moved?"})
+    assert r.status_code == 200, r.text  # timed from the second attempt, not the first
+
+
+def test_no_third_attempt(client, routing_on, sent_session):
+    uid, first = _routed_session(client, sent_session)
+    _spoke(first, minutes_ago=12)
+    _mint(client)
+    _spoke(_session_for(uid), minutes_ago=6)
+    r = client.post("/api/realtime/token", json={"persona_id": "alex_martinez"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "trial_used"
+
+
+def test_a_call_that_never_got_going_is_not_an_attempt(client, routing_on, sent_session):
+    uid, first = _routed_session(client, sent_session)  # minted, nothing said
+    _mint(client)
+    _spoke(_session_for(uid))
+    assert _mint(client) != 409  # attempt 2 of 2 (4th mint, within the spares)
+
+
+def test_starting_a_retry_keeps_the_guest_signed_in(client, routing_on, sent_session):
+    uid, first = _routed_session(client, sent_session)
+    sql("UPDATE auth_sessions SET expires_at = now() + interval '1 minute' WHERE user_id = %s", (uid,))
+    _spoke(first, minutes_ago=6)
+    _mint(client)
+    left = scalar("SELECT extract(epoch FROM max(expires_at) - now()) FROM auth_sessions WHERE user_id = %s", (uid,))
+    assert left > 15 * 60
+
+
+def test_guest_with_an_attempt_left_gets_their_trial_back(client, routing_on, sent_session):
+    uid, first = _routed_session(client, sent_session)
+    _spoke(first, minutes_ago=6)
+    r = client.post("/api/trial/start")
+    assert r.status_code == 200 and r.json()["user"]["id"] == uid
+    _mint(client)
+    _spoke(_session_for(uid))
+    assert client.post("/api/trial/start").status_code == 409
+
+
+def test_flag_off_trial_is_still_one_interview(client, trial_on, owned_session):
+    uid = _start_guest(client)
+    sid = owned_session(uid, transcript='[{"role":"user","text":"hi","timestamp":"t"}]')
+    assert sid
+    assert client.post("/api/trial/start").status_code == 409
+
+
+def _evaluated(sid: str, found: list[str]) -> None:
+    from app.evaluation.sic_key_files import load_scenario_key
+
+    items = [
+        {"chunk_id": i["chunk_id"], "display_label": i["display_label"], "type": i["type"],
+         "elicited": i["chunk_id"] in found, "earned_mode": "earned" if i["chunk_id"] in found else None,
+         "credit_mode": "explicit" if i["chunk_id"] in found else None, "fact_summary": "x"}
+        for i in load_scenario_key("alex_martinez", "teaser_study_that_stalled")["sic_catalog"]
+    ]
+    ev = {"report_variant": "teaser", "insight_coverage": [{"tier": 1, "items": items}]}
+    sql("INSERT INTO session_evaluations (session_id, evaluation, scorer_metadata) VALUES (%s, %s::jsonb, '{}'::jsonb)",
+        (sid, json.dumps(ev)))
+
+
+def test_progress_lists_attempts_in_order(client, routing_on, sent_session):
+    uid, first = _routed_session(client, sent_session)
+    _spoke(first, minutes_ago=8)
+    _evaluated(first, ["alex_teaser_t1_formal_path"])
+    _mint(client)
+    second = _session_for(uid)
+    _spoke(second)
+    _evaluated(second, ["alex_teaser_t1_formal_path", "alex_teaser_t2_staff_time"])
+
+    p = client.get("/api/trial/progress").json()
+    assert p["max_attempts"] == 2 and p["attempts_used"] == 2 and p["attempts_left"] == 0
+    assert [a["session_id"] for a in p["attempts"]] == [first, second]
+    assert len(p["attempts"][1]["items"]) == 4
+    elicited = [i["chunk_id"] for i in p["attempts"][1]["items"] if i["elicited"]]
+    assert elicited == ["alex_teaser_t1_formal_path", "alex_teaser_t2_staff_time"]
+    assert "fact_summary" not in p["attempts"][0]["items"][0]
+
+
+def test_progress_is_404_off_the_teaser(client, trial_on):
+    _start_guest(client)
+    assert client.get("/api/trial/progress").status_code == 404
+
+
+def test_progress_is_404_for_students(logged_in_client, routing_on):
+    c, _ = logged_in_client
+    assert c.get("/api/trial/progress").status_code == 404

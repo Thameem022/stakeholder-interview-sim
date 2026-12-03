@@ -1,7 +1,7 @@
 import { Navigate, useNavigate } from 'react-router-dom'
 
 import { Header } from '../components'
-import { loadTrial } from './storage'
+import { loadRetryTip, loadTrial } from './storage'
 
 /**
  * "Try SES", SES teaser only: the guide between the briefing and the call.
@@ -18,6 +18,8 @@ export default function TrialGuide() {
   const b = trial?.briefing
   if (!b || b.variant !== 'teaser') return <Navigate to="/try/interview" replace />
   const g = b.guide
+  // Set by the report's Try again: the technique to carry into this attempt.
+  const tip = loadRetryTip(trial?.user.id)
 
   return (
     <div className="min-h-screen bg-white">
@@ -32,6 +34,19 @@ export default function TrialGuide() {
         <div className="mt-4 h-px bg-line-soft" />
 
         <p className="mt-6 text-[15px] leading-[1.7] text-ink">{g.intro}</p>
+
+        {tip && (
+          <section className="mt-6 rounded-lg border-l-[3px] border-brand bg-brand-rose/40 px-4 py-3 text-[14.5px] leading-[1.65] text-ink">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.11em] text-brand">
+              This time, try
+            </div>
+            <p className="mt-1.5">
+              <strong className="font-semibold">{tip.name}.</strong>
+              {tip.stem && <> {tip.stem}</>}
+            </p>
+            {tip.example && <p className="mt-1 italic text-muted">e.g. “{tip.example}”</p>}
+          </section>
+        )}
 
         <section className="mt-6">
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-soft">

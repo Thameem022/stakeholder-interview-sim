@@ -48,7 +48,7 @@ def _planted_cues_block(name: str) -> str:
         return ""
     lines = ["Planted cues (things the persona mentions in passing that lead to a topic):"]
     for cue in dmap.planted_cues:
-        lines.append(f'- "{cue.cue}" (said in the {cue.said_in}) leads to {cue.leads_to}')
+        lines.append(f'- "{cue.cue}" (said in the {cue.said_in.replace('_', ' ')}) leads to {cue.leads_to}')
     return "\n".join(lines)
 
 

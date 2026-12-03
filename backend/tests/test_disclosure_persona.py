@@ -15,6 +15,9 @@ from app.disclosure_router.persona import (
     build_instructions,
     choose_opener,
     load_persona,
+    CHAT,
+    CUE,
+    early_phase,
     opener_guidance,
     should_wrap_up,
     teaser_block,
@@ -40,27 +43,65 @@ def test_persona_loads_and_matches_map():
     assert p.timing.wrap_up_at_seconds == 270
 
 
-def test_every_opener_has_the_planted_public_works_cue():
+def test_openers_are_greetings_without_the_meeting():
     p = load_persona(NAME)
     assert len(p.openers) >= 2
-    cue = load_map(NAME).planted_cues[0]
-    assert cue.said_in == "opener" and "Public Works" in cue.cue
     for o in p.openers:
-        assert cue.cue.lower() in o.text.lower(), o.id
-        assert "five minutes" in o.text, o.id
+        assert "public works" not in o.text.lower() and "five minutes" not in o.text, o.id
+        assert o.text.rstrip().endswith("?"), o.id  # hands the turn to the student
 
 
-def test_spec_opener_is_kept_verbatim():
-    assert load_persona(NAME).opener("spec").text == (
-        "Hi, come on in. I've got about five minutes before I head over to a flooding coordination "
-        "meeting with Public Works, so let's make good use of it. What would you like to know?"
-    )
+def test_public_works_cue_comes_in_the_small_talk():
+    cue = load_map(NAME).planted_cues[0]
+    assert cue.said_in == "small_talk" and "Public Works" in cue.cue
+    st = load_persona(NAME).small_talk
+    assert cue.cue.lower() in st.cue_guidance.lower() and "five minutes" in st.cue_guidance
+    assert "schedule" in st.chat_guidance
 
 
-def test_opener_without_planted_cue_rejected(raw):
-    raw["openers"].append({"id": "no_cue", "text": "Hi, what would you like to know?"})
+def test_opener_that_says_the_cue_rejected(raw):
+    raw["openers"].append({"id": "early_cue", "text": "Hi, I have a coordination meeting with Public Works soon. Questions?"})
     with pytest.raises(ValidationError):
         TeaserPersona.model_validate(raw)
+
+
+def test_cue_guidance_without_the_cue_rejected(raw):
+    raw["small_talk"]["cue_guidance"] = "Mention you are busy."
+    with pytest.raises(ValidationError):
+        TeaserPersona.model_validate(raw)
+
+
+# --- The first half-minute: small talk, then the cue once -----------------------
+
+
+def test_a_quick_first_reply_is_small_talk():
+    mode, state = early_phase(NAME, SessionState(turn=1), 8)
+    assert mode == CHAT and not state.cue_said
+
+
+def test_cue_once_twelve_seconds_have_passed():
+    mode, state = early_phase(NAME, SessionState(turn=1), 13)
+    assert mode == CUE and state.cue_said
+
+
+def test_cue_by_the_second_reply_whatever_the_clock():
+    mode, state = early_phase(NAME, SessionState(turn=2), 8)
+    assert mode == CUE and state.cue_said
+
+
+def test_cue_is_said_only_once():
+    mode, state = early_phase(NAME, SessionState(turn=3, cue_said=True), 40)
+    assert mode is None and state.cue_said
+
+
+def test_guidance_carries_chat_or_cue():
+    instr, _ = decide(NAME, None, SessionState())
+    chat = turn_guidance(NAME, instr, early=CHAT)
+    cue = turn_guidance(NAME, instr, early=CUE)
+    later = turn_guidance(NAME, instr)
+    assert "small talk" in chat and "Public Works" not in chat
+    assert "coordination meeting with Public Works" in cue
+    assert "Public Works" not in later and "small talk" not in later
 
 
 def test_duplicate_opener_ids_rejected(raw):
@@ -76,9 +117,9 @@ def test_choose_opener_records_it_in_state():
 
 
 def test_choose_opener_is_sticky_for_the_session():
-    _, state = choose_opener(NAME, SessionState(), opener_id="warm")
-    again, same = choose_opener(NAME, state, opener_id="busy_day")
-    assert again.id == "warm" and same.opener_id == "warm"
+    _, state = choose_opener(NAME, SessionState(), opener_id="settle_in")
+    again, same = choose_opener(NAME, state, opener_id="find_us")
+    assert again.id == "settle_in" and same.opener_id == "settle_in"
 
 
 def test_choose_opener_uses_every_variant():
@@ -92,10 +133,10 @@ def test_choose_unknown_opener_raises():
 
 
 def test_policy_keeps_opener_id_across_turns():
-    _, state = choose_opener(NAME, SessionState(), opener_id="apologetic")
+    _, state = choose_opener(NAME, SessionState(), opener_id="clutter")
     for _ in range(3):
         _, state = decide(NAME, None, state)
-    assert state.opener_id == "apologetic" and state.turn == 3
+    assert state.opener_id == "clutter" and state.turn == 3
 
 
 def test_teaser_block_has_canon_and_guardrails():
@@ -135,10 +176,10 @@ def test_instructions_are_base_prompt_then_teaser_block_last():
 
 
 def test_opener_guidance_quotes_the_sessions_opener():
-    _, state = choose_opener(NAME, SessionState(), opener_id="busy_day")
+    _, state = choose_opener(NAME, SessionState(), opener_id="find_us")
     g = opener_guidance(NAME, state)
     assert g.startswith(GUIDANCE_PREFIX)
-    assert load_persona(NAME).opener("busy_day").text in g
+    assert load_persona(NAME).opener("find_us").text in g
 
 
 def test_opener_guidance_requires_a_chosen_opener():
@@ -188,24 +229,22 @@ def test_guidance_never_reveals_tier3_for_a_verdict():
 
 
 
-# --- Default opener: the spec's line, 10 of 10 runs -------------------------
+# --- Default opener: a random greeting --------------------------------------
 
 
-def test_sessions_open_with_the_spec_line_by_default(monkeypatch):
+def test_sessions_open_with_a_random_greeting_by_default(monkeypatch):
     monkeypatch.delenv("DISCLOSURE_ROUTER_OPENER", raising=False)
-    spec = load_persona(NAME).opener("spec")
-    for _ in range(10):
-        opener, state = choose_opener(NAME, SessionState())
-        assert opener == spec and state.opener_id == "spec"
-    assert load_persona(NAME).default_opener == "spec"
+    assert load_persona(NAME).default_opener == "random"
+    seen = {choose_opener(NAME, SessionState())[0].id for _ in range(200)}
+    assert seen == {o.id for o in load_persona(NAME).openers}
 
 
 def test_opener_env_rotates_or_forces(monkeypatch):
     monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "random")
     seen = {choose_opener(NAME, SessionState())[0].id for _ in range(200)}
     assert seen == {o.id for o in load_persona(NAME).openers}
-    monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "warm")
-    assert choose_opener(NAME, SessionState())[0].id == "warm"
+    monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "weather")
+    assert choose_opener(NAME, SessionState())[0].id == "weather"
     monkeypatch.setenv("DISCLOSURE_ROUTER_OPENER", "nope")
     with pytest.raises(KeyError):
         choose_opener(NAME, SessionState())

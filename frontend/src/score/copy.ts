@@ -251,3 +251,20 @@ export const teaserInterviewed = (firstName: string) => ({
   momentsHeading: 'Two moments that mattered',
   handOff: { body: '', cta: 'See what you learned →' },
 });
+
+// ── SES teaser: attempts (Try again) ──
+
+export const teaserAttempts = {
+  /** "Last time: 1 of 4. This time: 3 of 4." */
+  comparison: (last: number, now: number, total: number) =>
+    `Last time: ${last} of ${total}. This time: ${now} of ${total}.`,
+  collectedLabel: (found: number, total: number) => `Items you've uncovered: ${found} / ${total}`,
+  tryAgainHeading: 'Try again',
+  tryAgainBody: 'Same question, five more minutes. Try one of the techniques above.',
+  techniqueLabel: 'Technique to try',
+  tryAgainCta: 'Try again →',
+  lastAttempt: "That was your last attempt in this sample.",
+  sample:
+    'This was a five-minute sample. In the full SES, students interview four Harbortown stakeholders, ' +
+    'get this feedback after each interview, reflect, and practice again before they meet real stakeholders.',
+};

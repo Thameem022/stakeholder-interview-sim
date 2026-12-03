@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -61,11 +62,15 @@ function Collapsible({ label, children }: { label: string; children: React.React
 interface ScoreReportProps {
   evaluation: SessionEvaluation;
   onClose?: () => void;
+  /** Above the tabs (the teaser's attempt comparison). */
+  header?: ReactNode;
+  /** Below the tab content, above the transcript (the teaser's closing block). */
+  footer?: ReactNode;
 }
 
 type Tab = 'interview' | 'learned';
 
-export default function ScoreReport({ evaluation, onClose }: ScoreReportProps) {
+export default function ScoreReport({ evaluation, onClose, header, footer }: ScoreReportProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('interview');
 
@@ -121,6 +126,8 @@ export default function ScoreReport({ evaluation, onClose }: ScoreReportProps) {
             {persona.roleTitle ? ` · ${persona.roleTitle}` : ''}
           </span>
         </div>
+
+        {header}
 
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, marginBottom: '1.5rem', flexWrap: 'wrap' }}>
@@ -183,6 +190,8 @@ export default function ScoreReport({ evaluation, onClose }: ScoreReportProps) {
             their={persona.their}
           />
         )}
+
+        {footer}
 
         <Collapsible label={TRANSCRIPT_LABEL}>
           {turns && turns.length > 0 ? turns.map(t => (

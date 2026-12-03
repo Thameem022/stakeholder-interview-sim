@@ -58,3 +58,34 @@ export const formatClock = (seconds: number) => {
   const s = Math.max(0, Math.ceil(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/**
+ * The technique the report suggested for the next attempt, shown on the guide
+ * and during the retry. Tied to the guest so a later trial never inherits it.
+ */
+export interface RetryTip {
+  user_id: string
+  name: string
+  stem?: string
+  example?: string
+}
+
+const TIP_KEY = 'ses-trial-tip'
+
+export const saveRetryTip = (tip: RetryTip) => {
+  try {
+    sessionStorage.setItem(TIP_KEY, JSON.stringify(tip))
+  } catch {
+    // Storage blocked: the retry simply has no reminder.
+  }
+}
+
+export const loadRetryTip = (userId: string | undefined): RetryTip | null => {
+  try {
+    const raw = sessionStorage.getItem(TIP_KEY)
+    const tip = raw ? (JSON.parse(raw) as RetryTip) : null
+    return tip && userId && tip.user_id === userId ? tip : null
+  } catch {
+    return null
+  }
+}

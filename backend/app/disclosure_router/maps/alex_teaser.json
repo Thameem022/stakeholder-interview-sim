@@ -9,7 +9,7 @@
   "planted_cues": [
     {
       "cue": "coordination meeting with Public Works",
-      "said_in": "opener",
+      "said_in": "small_talk",
       "leads_to": "alex_teaser_t2_staff_time"
     }
   ],

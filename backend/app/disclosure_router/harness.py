@@ -37,7 +37,15 @@ from openai import AsyncOpenAI
 from app.config import settings
 
 from .classify import ClassifyResult, route, router_warmup_enabled, warm_up
-from .persona import build_instructions, choose_opener, load_persona, opener_guidance, should_wrap_up, turn_guidance
+from .persona import (
+    build_instructions,
+    choose_opener,
+    early_phase,
+    load_persona,
+    opener_guidance,
+    should_wrap_up,
+    turn_guidance,
+)
 from .schema import Instruction, SessionState, Turn, load_map
 
 NAME = "alex_teaser"
@@ -151,10 +159,11 @@ class Session:
         )
         self.elapsed_s += result.latency_ms / 1000
         wrap = should_wrap_up(NAME, self.elapsed_s)
+        early, self.state = early_phase(NAME, self.state, self.elapsed_s)
 
         # Same order the voice wiring will use: student item, private guidance, reply.
         self.messages.append({"role": "user", "content": text})
-        self.messages.append({"role": "system", "content": turn_guidance(NAME, instruction, wrap_up=wrap)})
+        self.messages.append({"role": "system", "content": turn_guidance(NAME, instruction, wrap_up=wrap, early=early)})
         reply = await self._alex()
         self.messages.append({"role": "assistant", "content": reply})
         self.turns.append(Turn(role="persona", text=reply))

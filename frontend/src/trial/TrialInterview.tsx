@@ -5,7 +5,7 @@ import { evalIqr } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { Avatar, Header } from '../components'
 import { useRealtimeSession } from '../hooks/useRealtimeSession'
-import { formatClock, loadTrial, markTrialUsed } from './storage'
+import { formatClock, loadRetryTip, loadTrial, markTrialUsed } from './storage'
 
 const PERSONA_ID = 'alex_martinez'
 const PERSONA_NAME = 'Alex Martinez'
@@ -50,6 +50,8 @@ export default function TrialInterview() {
   // The SES teaser (disclosure router on): new goal line, microphone check
   // and auto-start from the guide. The original trial is unchanged.
   const teaser = trial?.briefing.variant === 'teaser'
+  // On a retry, the technique the report suggested, as a reminder.
+  const tip = teaser ? loadRetryTip(trial?.user.id) : null
   const limitSeconds = (trial?.interview_minutes ?? DEFAULT_MINUTES) * 60
 
   const [scoring, setScoring] = useState(false)
@@ -169,6 +171,11 @@ export default function TrialInterview() {
               {trial.briefing.variant === 'teaser' ? 'Your goal:' : `Goal · ${trial.briefing.target_label}:`}
             </span>{' '}
             {trial.briefing.goal}
+          </p>
+        )}
+        {tip && (
+          <p className="mt-1 max-w-[760px] text-[13.5px] leading-[1.6] text-muted">
+            <span className="font-semibold text-brand">Technique to try:</span> {tip.name}
           </p>
         )}
 

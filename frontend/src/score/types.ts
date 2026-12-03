@@ -149,7 +149,16 @@ export interface SessionEvaluation {
  * restraint is the right outcome. Content the persona volunteered unprompted is
  * "Not opened" — it was never the student's move, however relevant it was.
  */
-export function itemState(item: SICItem): ItemState {
+/** The fields itemState reads, so a slimmer item (the teaser progress endpoint's) works too. */
+export type ItemStateFields = {
+  elicited: boolean;
+  type?: string | null;
+  earned_mode?: string | null;
+  credit_mode?: string | null;
+  omission_classification?: string | null;
+};
+
+export function itemState(item: ItemStateFields): ItemState {
   if (item.elicited && item.earned_mode === 'earned') {
     return item.credit_mode === 'explicit' || item.credit_mode === 'explicit_acknowledgment'
       ? 'earned'
